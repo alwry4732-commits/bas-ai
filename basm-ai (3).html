@@ -1,0 +1,628 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0f172a" />
+  <title>basm AI | منصة الذكاء الاصطناعي المتكاملة</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+  <style>
+    * { font-family: 'Cairo', sans-serif; box-sizing: border-box; }
+    body { background: #070b14; color: #f8fafc; overflow-x: hidden; }
+    .glass { background: rgba(15, 23, 42, 0.78); backdrop-filter: blur(14px); border: 1px solid rgba(148, 163, 184, 0.14); }
+    .gold-grad { background: linear-gradient(135deg, #f59e0b 0%, #fbbf24 50%, #d97706 100%); }
+    .neon-border { box-shadow: 0 0 20px rgba(56, 189, 248, 0.15); border: 1px solid rgba(56, 189, 248, 0.3); }
+    .tab-btn.active { background: linear-gradient(135deg, #0284c7, #6366f1); color: #fff; border-color: transparent; }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-thumb { background: #334155; border-radius: 999px; }
+    .markdown-body pre { background: #020617; padding: 12px; border-radius: 8px; overflow-x: auto; direction: ltr; text-align: left; margin: 8px 0; }
+    .markdown-body code { font-family: monospace; color: #38bdf8; }
+    .markdown-body ul { list-style: disc; padding-right: 20px; margin: 6px 0; }
+    .markdown-body ol { list-style: decimal; padding-right: 20px; margin: 6px 0; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- الشريط العلوي -->
+  <header class="glass sticky top-0 z-40 px-4 py-3 flex flex-wrap items-center justify-between gap-2 border-b border-slate-800">
+    <div class="flex items-center gap-3">
+      <div class="w-10 h-10 rounded-xl gold-grad flex items-center justify-center text-slate-950 font-extrabold text-xl shadow-lg">B</div>
+      <div>
+        <h1 class="text-lg font-extrabold tracking-wide text-white flex items-center gap-2">
+          basm AI
+          <span class="text-[11px] px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/30">PRO</span>
+        </h1>
+        <p class="text-xs text-slate-400">المساعد الشامل • الوكيل الذكي • التحليل • الاستوديو</p>
+      </div>
+    </div>
+
+    <div class="flex flex-wrap items-center gap-2">
+      <button onclick="openApiModal()" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-sky-300 border border-slate-700 transition">
+        🔑 مفتاح API
+      </button>
+      <button onclick="openDriveModal()" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-emerald-300 border border-slate-700 transition">
+        ☁️ Drive
+      </button>
+      <button onclick="downloadAppFile()" class="px-3 py-1.5 rounded-lg gold-grad text-slate-950 text-xs font-extrabold shadow hover:opacity-95 transition">
+        📲 تثبيت / تحميل التطبيق
+      </button>
+    </div>
+  </header>
+
+  <!-- شريط التنقل بين المحركات -->
+  <nav class="px-4 py-2.5 bg-slate-900/80 border-b border-slate-800 flex gap-2 overflow-x-auto">
+    <button onclick="switchTab('chat')" id="btn-chat" class="tab-btn active px-4 py-2 rounded-xl text-xs font-bold border border-slate-700 whitespace-nowrap transition">💬 المساعد الذكي</button>
+    <button onclick="switchTab('agent')" id="btn-agent" class="tab-btn px-4 py-2 rounded-xl text-xs font-bold border border-slate-700 whitespace-nowrap transition">🤖 الوكيل المستقل</button>
+    <button onclick="switchTab('casino')" id="btn-casino" class="tab-btn px-4 py-2 rounded-xl text-xs font-bold border border-slate-700 whitespace-nowrap transition">🎲 محلل الكازينو والاحتمالات</button>
+    <button onclick="switchTab('vision')" id="btn-vision" class="tab-btn px-4 py-2 rounded-xl text-xs font-bold border border-slate-700 whitespace-nowrap transition">🎨 استوديو الصور</button>
+    <button onclick="switchTab('video')" id="btn-video" class="tab-btn px-4 py-2 rounded-xl text-xs font-bold border border-slate-700 whitespace-nowrap transition">🎬 مختبر الفيديو</button>
+  </nav>
+
+  <!-- المحتوى الرئيسي -->
+  <main class="flex-1 max-w-5xl w-full mx-auto p-4">
+
+    <!-- 1. قسم المحادثة الذكية -->
+    <section id="tab-chat" class="space-y-4">
+      <div class="glass rounded-2xl p-4 neon-border flex flex-col h-[72vh]">
+        <div class="flex items-center justify-between pb-3 border-b border-slate-800">
+          <div class="flex items-center gap-2">
+            <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"></span>
+            <span class="text-sm font-bold text-slate-200">Basm Chat Pro</span>
+          </div>
+          <div class="flex items-center gap-2">
+            <select id="chatMode" class="bg-slate-800 text-xs text-slate-200 rounded-lg px-2.5 py-1.5 border border-slate-700 outline-none">
+              <option value="balanced">⚡ متوازن وسريع</option>
+              <option value="deep">🧠 تفكير عميق وتحليلي</option>
+              <option value="coder">💻 مبرمج خبير</option>
+              <option value="creative">✨ إبداعي وتسويقي</option>
+            </select>
+            <button onclick="clearChat()" class="text-xs text-rose-400 hover:underline px-2">مسح</button>
+          </div>
+        </div>
+
+        <div id="chatMessages" class="flex-1 overflow-y-auto py-4 space-y-3 px-1">
+          <div class="bg-slate-800/70 border border-slate-700/70 rounded-2xl p-3.5 text-sm text-slate-200 max-w-[85%]">
+            أهلاً بك في <strong>basm AI</strong>! أنا جاهز لمساعدتك في البرمجة، التحليل، الكتابة، أو الإجابة عن أي سؤال. أدخل مفتاح Gemini API من الأعلى للبدء الفوري.
+          </div>
+        </div>
+
+        <div class="pt-3 border-t border-slate-800 flex gap-2">
+          <input id="chatInput" type="text" placeholder="اكتب رسالتك هنا..." onkeypress="if(event.key==='Enter') sendChat()" class="flex-1 bg-slate-900 border border-slate-700 rounded-xl px-4 py-3 text-sm text-white outline-none focus:border-sky-500" />
+          <button onclick="startVoiceInput()" title="تحدث صوتياً" class="px-3.5 py-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-sky-400">🎤</button>
+          <button onclick="sendChat()" class="px-5 py-3 rounded-xl gold-grad text-slate-950 font-extrabold text-sm hover:opacity-95">إرسال</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. قسم الوكيل الذكي المستقل -->
+    <section id="tab-agent" class="hidden space-y-4">
+      <div class="glass rounded-2xl p-5 neon-border space-y-4">
+        <div>
+          <h2 class="text-lg font-extrabold text-amber-400">🤖 الوكيل الذكي المستقل (basm Agent)</h2>
+          <p class="text-xs text-slate-400">أعطِ الوكيل هدفاً معقداً ليقوم تلقائياً بتقسيمه إلى مراحل، تنفيذ كل مرحلة، ودمج النتيجة النهائية.</p>
+        </div>
+        <textarea id="agentGoal" rows="3" placeholder="مثال: ضع خطة إطلاق متكاملة لكتاب إلكتروني مع استراتيجية تسويق وجدول محتوى لمدة أسبوع..." class="w-full bg-slate-900 border border-slate-700 rounded-xl p-3 text-sm text-white outline-none focus:border-amber-400"></textarea>
+        <div class="flex gap-2">
+          <button onclick="runAutonomousAgent()" id="runAgentBtn" class="px-5 py-2.5 rounded-xl gold-grad text-slate-950 font-extrabold text-sm">🚀 تشغيل الوكيل</button>
+          <button onclick="stopAgent()" class="px-4 py-2.5 rounded-xl bg-rose-500/20 text-rose-300 border border-rose-500/30 text-xs font-bold">إيقاف</button>
+        </div>
+        <div id="agentSteps" class="space-y-3"></div>
+        <div id="agentFinalOutput" class="hidden bg-slate-900/90 border border-amber-500/40 rounded-xl p-4 markdown-body text-sm"></div>
+      </div>
+    </section>
+
+    <!-- 3. قسم محلل الكازينو والاحتمالات الرياضية -->
+    <section id="tab-casino" class="hidden space-y-4">
+      <div class="glass rounded-2xl p-5 neon-border space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-lg font-extrabold text-sky-400">🎲 محلل الاحتمالات وإدارة رأس المال (basm Quant)</h2>
+            <p class="text-xs text-slate-400">حساب القيمة المتوقعة (EV)، معيار كيلي (Kelly Criterion)، ومحاكاة 100 جولة بالرسم البياني.</p>
+          </div>
+          <span class="text-[11px] bg-amber-500/10 text-amber-300 border border-amber-500/30 px-2.5 py-1 rounded-lg">أداة تحليل رياضي وإحصائي</span>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-4 gap-3">
+          <div>
+            <label class="text-xs text-slate-400 block mb-1">رأس المال الكلي ($)</label>
+            <input id="bankroll" type="number" value="1000" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white" />
+          </div>
+          <div>
+            <label class="text-xs text-slate-400 block mb-1">احتمال الفوز (%)</label>
+            <input id="winProb" type="number" value="48.6" step="0.1" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white" />
+          </div>
+          <div>
+            <label class="text-xs text-slate-400 block mb-1">مضاعف الربح الصافي (Odds)</label>
+            <input id="payoutOdds" type="number" value="1.0" step="0.1" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white" />
+          </div>
+          <div>
+            <label class="text-xs text-slate-400 block mb-1">قيمة الرهان للجولة ($)</label>
+            <input id="betSize" type="number" value="25" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white" />
+          </div>
+        </div>
+
+        <div class="flex flex-wrap gap-2">
+          <button onclick="calculateQuant()" class="px-5 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-500 text-white font-bold text-sm">📊 احسب وحاكِ 100 جولة</button>
+          <button onclick="analyzeWithAIQuant()" class="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-sm">🧠 تحليل استراتيجي بالذكاء الاصطناعي</button>
+        </div>
+
+        <div id="quantResults" class="grid grid-cols-2 sm:grid-cols-4 gap-3"></div>
+        <div class="bg-slate-900/90 p-3 rounded-xl border border-slate-800">
+          <canvas id="quantChart" height="110"></canvas>
+        </div>
+        <div id="quantAiAdvice" class="hidden bg-slate-900/90 border border-sky-500/30 rounded-xl p-4 markdown-body text-sm"></div>
+      </div>
+    </section>
+
+    <!-- 4. استوديو تعديل وتوليد الصور -->
+    <section id="tab-vision" class="hidden space-y-4">
+      <div class="glass rounded-2xl p-5 neon-border space-y-4">
+        <h2 class="text-lg font-extrabold text-purple-400">🎨 استوديو تعديل وتحليل الصور (basm Vision)</h2>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div class="space-y-3">
+            <label class="block text-xs text-slate-300 font-bold">1. ارفع صورة للتعديل أو التحليل:</label>
+            <input type="file" id="imageUpload" accept="image/*" onchange="loadImageToCanvas(event)" class="w-full text-xs text-slate-300 bg-slate-900 border border-slate-700 rounded-xl p-2" />
+            
+            <div class="grid grid-cols-2 gap-2 text-xs">
+              <div>
+                <label>السطوع: <span id="val-bright">100%</span></label>
+                <input type="range" id="filterBright" min="30" max="200" value="100" oninput="applyImageFilters()" class="w-full" />
+              </div>
+              <div>
+                <label>التباين: <span id="val-contrast">100%</span></label>
+                <input type="range" id="filterContrast" min="30" max="200" value="100" oninput="applyImageFilters()" class="w-full" />
+              </div>
+              <div>
+                <label>التشبع: <span id="val-sat">100%</span></label>
+                <input type="range" id="filterSat" min="0" max="200" value="100" oninput="applyImageFilters()" class="w-full" />
+              </div>
+              <div>
+                <label>التمويه (Blur): <span id="val-blur">0px</span></label>
+                <input type="range" id="filterBlur" min="0" max="15" value="0" oninput="applyImageFilters()" class="w-full" />
+              </div>
+            </div>
+
+            <div class="flex gap-2">
+              <input id="imgTextOverlay" type="text" placeholder="أضف نصاً على الصورة..." class="flex-1 bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white" />
+              <button onclick="applyImageFilters()" class="px-3 py-2 rounded-xl bg-purple-600 text-white text-xs font-bold">تطبيق</button>
+            </div>
+
+            <div class="flex flex-wrap gap-2">
+              <button onclick="downloadEditedImage()" class="px-4 py-2 rounded-xl gold-grad text-slate-950 font-extrabold text-xs">💾 تحميل الصورة المعدلة</button>
+              <button onclick="analyzeUploadedImage()" class="px-4 py-2 rounded-xl bg-sky-600 text-white font-bold text-xs">🔍 تحليل الصورة واستخراج النص (AI)</button>
+            </div>
+          </div>
+
+          <div class="bg-slate-950 rounded-xl border border-slate-800 flex items-center justify-center p-2 min-h-[260px]">
+            <canvas id="imageCanvas" class="max-w-full max-h-[320px] rounded-lg"></canvas>
+          </div>
+        </div>
+        <div id="visionAiResult" class="hidden bg-slate-900/90 border border-purple-500/30 rounded-xl p-4 markdown-body text-sm"></div>
+      </div>
+    </section>
+
+    <!-- 5. مختبر معالجة الفيديو -->
+    <section id="tab-video" class="hidden space-y-4">
+      <div class="glass rounded-2xl p-5 neon-border space-y-4">
+        <h2 class="text-lg font-extrabold text-emerald-400">🎬 مختبر الفيديو الذكي (basm Video Lab)</h2>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div class="space-y-3">
+            <label class="block text-xs text-slate-300 font-bold">ارفع فيديو للمعالجة في المتصفح:</label>
+            <input type="file" id="videoUpload" accept="video/*" onchange="loadVideoFile(event)" class="w-full text-xs text-slate-300 bg-slate-900 border border-slate-700 rounded-xl p-2" />
+            
+            <div class="grid grid-cols-2 gap-2 text-xs">
+              <div>
+                <label>سرعة التشغيل:</label>
+                <select id="videoSpeed" onchange="updateVideoSettings()" class="w-full bg-slate-900 border border-slate-700 rounded-lg p-2 mt-1">
+                  <option value="0.5">0.5x (بطيء)</option>
+                  <option value="1" selected>1.0x (عادي)</option>
+                  <option value="1.5">1.5x (سريع)</option>
+                  <option value="2">2.0x (مضاعف)</option>
+                </select>
+              </div>
+              <div>
+                <label>فلتر الفيديو:</label>
+                <select id="videoFilter" onchange="updateVideoSettings()" class="w-full bg-slate-900 border border-slate-700 rounded-lg p-2 mt-1">
+                  <option value="none">بدون فلتر</option>
+                  <option value="contrast(1.3) saturate(1.4)">سينمائي مشبع</option>
+                  <option value="grayscale(100%)">أبيض وأسود كلاسيكي</option>
+                  <option value="sepia(80%)">دافئ (Sepia)</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="pt-2 border-t border-slate-800 space-y-2">
+              <label class="block text-xs text-slate-300 font-bold">مولد سيناريو ومشاهد فيديو بالذكاء الاصطناعي:</label>
+              <input id="videoTopic" type="text" placeholder="اكتب فكرة الفيديو (مثال: إعلان قصير لتطبيق ذكاء اصطناعي)..." class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white" />
+              <button onclick="generateVideoScript()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs">✨ توليد السيناريو والمشاهد</button>
+            </div>
+          </div>
+
+          <div class="bg-slate-950 rounded-xl border border-slate-800 flex items-center justify-center p-2 min-h-[240px]">
+            <video id="videoPreview" controls class="max-w-full max-h-[300px] rounded-lg"></video>
+          </div>
+        </div>
+        <div id="videoScriptOutput" class="hidden bg-slate-900/90 border border-emerald-500/30 rounded-xl p-4 markdown-body text-sm"></div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- نافذة إعداد مفتاح API -->
+  <div id="apiModal" class="hidden fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4">
+    <div class="glass rounded-2xl max-w-md w-full p-5 space-y-4 border border-slate-700">
+      <h3 class="text-base font-extrabold text-amber-400">🔑 إعداد مفتاح Gemini API</h3>
+      <p class="text-xs text-slate-300 leading-relaxed">احصل على مفتاح مجاني من موقع <strong>aistudio.google.com</strong> والصقه هنا ليتم حفظه في متصفحك وتشغيل جميع ميزات الذكاء الاصطناعي.</p>
+      <input id="apiKeyInput" type="password" placeholder="AIzaSy..." class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white" dir="ltr" />
+      <div class="flex justify-end gap-2">
+        <button onclick="closeModal('apiModal')" class="px-4 py-2 rounded-xl bg-slate-800 text-xs text-slate-300">إغلاق</button>
+        <button onclick="saveApiKey()" class="px-4 py-2 rounded-xl gold-grad text-slate-950 font-extrabold text-xs">حفظ المفتاح</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- نافذة مزامنة Google Drive -->
+  <div id="driveModal" class="hidden fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4">
+    <div class="glass rounded-2xl max-w-md w-full p-5 space-y-4 border border-slate-700">
+      <h3 class="text-base font-extrabold text-emerald-400">☁️ النسخ الاحتياطي لـ Google Drive</h3>
+      <p class="text-xs text-slate-300">صدّر جميع محادثاتك وإعداداتك كملف نسخ احتياطي لرفعه إلى Google Drive أو استعده في أي وقت.</p>
+      <div class="flex flex-col gap-2">
+        <button onclick="exportBackupJSON()" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs">📤 تصدير نسخة احتياطية (JSON)</button>
+        <label class="w-full py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-center text-sky-300 font-bold text-xs cursor-pointer border border-slate-700">
+          📥 استيراد نسخة احتياطية من جهازك / Drive
+          <input type="file" accept=".json" onchange="importBackupJSON(event)" class="hidden" />
+        </label>
+      </div>
+      <div class="flex justify-end">
+        <button onclick="closeModal('driveModal')" class="px-4 py-1.5 rounded-lg bg-slate-800 text-xs text-slate-400">إغلاق</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let GEMINI_API_KEY = localStorage.getItem('basm_api_key') || '';
+    let chatHistory = JSON.parse(localStorage.getItem('basm_chat_history') || '[]');
+    let agentRunning = false;
+    let quantChartInstance = null;
+    let uploadedImg = null;
+
+    // التنقل بين الأقسام
+    function switchTab(tab) {
+      ['chat', 'agent', 'casino', 'vision', 'video'].forEach(t => {
+        document.getElementById('tab-' + t).classList.add('hidden');
+        document.getElementById('btn-' + t).classList.remove('active');
+      });
+      document.getElementById('tab-' + tab).classList.remove('hidden');
+      document.getElementById('btn-' + tab).classList.add('active');
+    }
+
+    // النوافذ المنبثقة
+    function openApiModal() {
+      document.getElementById('apiKeyInput').value = GEMINI_API_KEY;
+      document.getElementById('apiModal').classList.remove('hidden');
+    }
+    function openDriveModal() {
+      document.getElementById('driveModal').classList.remove('hidden');
+    }
+    function closeModal(id) {
+      document.getElementById(id).classList.add('hidden');
+    }
+    function saveApiKey() {
+      GEMINI_API_KEY = document.getElementById('apiKeyInput').value.trim();
+      localStorage.setItem('basm_api_key', GEMINI_API_KEY);
+      closeModal('apiModal');
+      alert('تم حفظ مفتاح API بنجاح!');
+    }
+
+    // تحميل التطبيق كملف HTML
+    function downloadAppFile() {
+      const htmlContent = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+      const blob = new Blob([htmlContent], { type: 'text/html;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'basm-ai.html';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    // الاتصال بنموذج Gemini
+    async function callGemini(prompt, base64Image = null, mimeType = 'image/jpeg') {
+      if (!GEMINI_API_KEY) {
+        openApiModal();
+        throw new Error('يرجى إدخال مفتاح Gemini API أولاً.');
+      }
+      const parts = [{ text: prompt }];
+      if (base64Image) {
+        parts.push({ inline_data: { mime_type: mimeType, data: base64Image } });
+      }
+      const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${GEMINI_API_KEY}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ contents: [{ parts }] })
+      });
+      const data = await res.json();
+      if (data.error) throw new Error(data.error.message);
+      return data.candidates?.[0]?.content?.parts?.[0]?.text || 'لم يتم استلام رد.';
+    }
+
+    // 1. وظائف المحادثة
+    function renderChat() {
+      const box = document.getElementById('chatMessages');
+      if (chatHistory.length === 0) return;
+      box.innerHTML = chatHistory.map(m => `
+        <div class="${m.role === 'user' ? 'mr-auto bg-sky-600/30 border-sky-500/40' : 'ml-auto bg-slate-800/80 border-slate-700'} border rounded-2xl p-3.5 text-sm max-w-[85%] markdown-body">
+          ${m.role === 'user' ? m.text : marked.parse(m.text)}
+        </div>
+      `).join('');
+      box.scrollTop = box.scrollHeight;
+    }
+
+    async function sendChat() {
+      const input = document.getElementById('chatInput');
+      const text = input.value.trim();
+      if (!text) return;
+      input.value = '';
+      chatHistory.push({ role: 'user', text });
+      renderChat();
+
+      const mode = document.getElementById('chatMode').value;
+      const modePrompts = {
+        balanced: 'أجب بوضوح واحترافية باللغة العربية: ',
+        deep: 'حلل الموضوع بعمق ومنطق خطوة بخطوة باللغة العربية: ',
+        coder: 'أنت مهندس برمجيات خبير، قدم كوداً نظيفاً وشرحاً دقيقاً: ',
+        creative: 'أجب بأسلوب إبداعي جذاب ومقنع: '
+      };
+
+      try {
+        const reply = await callGemini(modePrompts[mode] + text);
+        chatHistory.push({ role: 'ai', text: reply });
+        localStorage.setItem('basm_chat_history', JSON.stringify(chatHistory));
+        renderChat();
+      } catch (err) {
+        chatHistory.push({ role: 'ai', text: '⚠️ خطأ: ' + err.message });
+        renderChat();
+      }
+    }
+
+    function clearChat() {
+      chatHistory = [];
+      localStorage.removeItem('basm_chat_history');
+      document.getElementById('chatMessages').innerHTML = '';
+    }
+
+    function startVoiceInput() {
+      const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SpeechRecognition) return alert('متصفحك لا يدعم الإدخال الصوتي.');
+      const rec = new SpeechRecognition();
+      rec.lang = 'ar-SA';
+      rec.onresult = e => {
+        document.getElementById('chatInput').value = e.results[0][0].transcript;
+        sendChat();
+      };
+      rec.start();
+    }
+
+    // 2. وظائف الوكيل المستقل
+    async function runAutonomousAgent() {
+      const goal = document.getElementById('agentGoal').value.trim();
+      if (!goal) return alert('اكتب الهدف أولاً.');
+      agentRunning = true;
+      const stepsBox = document.getElementById('agentSteps');
+      const finalBox = document.getElementById('agentFinalOutput');
+      stepsBox.innerHTML = '<div class="text-xs text-amber-300">⏳ جاري تخطيط المراحل...</div>';
+      finalBox.classList.add('hidden');
+
+      try {
+        const planText = await callGemini(`قسّم الهدف التالي إلى 3 خطوات تنفيذية قصيرة ومحددة، اكتب كل خطوة في سطر مستقل بدون ترقيم معقد:\nالهدف: ${goal}`);
+        const steps = planText.split('\n').map(s => s.replace(/^[-*0-9.)\s]+/, '').trim()).filter(Boolean).slice(0, 3);
+        stepsBox.innerHTML = '';
+        let context = '';
+
+        for (let i = 0; i < steps.length; i++) {
+          if (!agentRunning) break;
+          const stepEl = document.createElement('div');
+          stepEl.className = 'bg-slate-900 border border-slate-700 rounded-xl p-3 text-xs';
+          stepEl.innerHTML = `<div class="font-bold text-sky-400">المرحلة ${i + 1}: ${steps[i]}</div><div class="text-slate-400 mt-1">⏳ قيد التنفيذ...</div>`;
+          stepsBox.appendChild(stepEl);
+
+          const result = await callGemini(`الهدف العام: ${goal}\nالسياق السابق: ${context}\nنفذ الآن هذه المرحلة بدقة وإيجاز: ${steps[i]}`);
+          context += `\n--- نتيجة المرحلة ${i + 1} ---\n${result}`;
+          stepEl.innerHTML = `<div class="font-bold text-emerald-400">✅ المرحلة ${i + 1}: ${steps[i]}</div><div class="text-slate-300 mt-1 markdown-body">${marked.parse(result)}</div>`;
+        }
+
+        if (agentRunning) {
+          finalBox.classList.remove('hidden');
+          finalBox.innerHTML = `<h3 class="text-amber-400 font-bold mb-2">📋 التقرير النهائي المجمّع</h3>` + marked.parse(context);
+        }
+      } catch (e) {
+        stepsBox.innerHTML = `<div class="text-rose-400 text-xs">⚠️ ${e.message}</div>`;
+      }
+      agentRunning = false;
+    }
+
+    function stopAgent() { agentRunning = false; }
+
+    // 3. وظائف محلل الاحتمالات
+    function calculateQuant() {
+      const bankroll = parseFloat(document.getElementById('bankroll').value) || 1000;
+      const p = (parseFloat(document.getElementById('winProb').value) || 50) / 100;
+      const b = parseFloat(document.getElementById('payoutOdds').value) || 1;
+      const bet = parseFloat(document.getElementById('betSize').value) || 10;
+
+      const q = 1 - p;
+      const ev = (p * b) - q;
+      const houseEdge = -ev * 100;
+      const kelly = Math.max(0, ((b * p - q) / b) * 100);
+
+      document.getElementById('quantResults').innerHTML = `
+        <div class="bg-slate-900 p-3 rounded-xl border border-slate-800"><div class="text-[11px] text-slate-400">القيمة المتوقعة (EV)</div><div class="text-base font-extrabold ${ev >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${(ev * 100).toFixed(2)}%</div></div>
+        <div class="bg-slate-900 p-3 rounded-xl border border-slate-800"><div class="text-[11px] text-slate-400">هامش الكازينو (Edge)</div><div class="text-base font-extrabold text-amber-400">${houseEdge.toFixed(2)}%</div></div>
+        <div class="bg-slate-900 p-3 rounded-xl border border-slate-800"><div class="text-[11px] text-slate-400">نسبة كيلي المثلى</div><div class="text-base font-extrabold text-sky-400">${kelly.toFixed(2)}%</div></div>
+        <div class="bg-slate-900 p-3 rounded-xl border border-slate-800"><div class="text-[11px] text-slate-400">الربح/الخسارة المتوقعة (100 جولة)</div><div class="text-base font-extrabold text-slate-200">${(ev * bet * 100).toFixed(1)}$</div></div>
+      `;
+
+      let balance = bankroll;
+      const points = [balance];
+      for (let i = 0; i < 100; i++) {
+        balance += Math.random() < p ? (bet * b) : -bet;
+        if (balance < 0) balance = 0;
+        points.push(balance);
+      }
+
+      const ctx = document.getElementById('quantChart').getContext('2d');
+      if (quantChartInstance) quantChartInstance.destroy();
+      quantChartInstance = new Chart(ctx, {
+        type: 'line',
+        data: {
+          labels: points.map((_, i) => i),
+          datasets: [{ label: 'محاكاة الرصيد خلال 100 جولة ($)', data: points, borderColor: '#38bdf8', backgroundColor: 'rgba(56, 189, 248, 0.1)', fill: true, tension: 0.25 }]
+        },
+        options: { plugins: { legend: { labels: { color: '#cbd5e1' } } }, scales: { x: { ticks: { color: '#64748b' } }, y: { ticks: { color: '#64748b' } } } }
+      });
+    }
+
+    async function analyzeWithAIQuant() {
+      const bankroll = document.getElementById('bankroll').value;
+      const winProb = document.getElementById('winProb').value;
+      const odds = document.getElementById('payoutOdds').value;
+      const bet = document.getElementById('betSize').value;
+      const box = document.getElementById('quantAiAdvice');
+      box.classList.remove('hidden');
+      box.innerHTML = '⏳ جاري التحليل الرياضي وإدارة المخاطر...';
+      try {
+        const res = await callGemini(`بصفتك محلل مخاطر وإحصاء، حلل هذه المعطيات بوضوح وموضوعية: رأس المال ${bankroll}$، احتمال الفوز ${winProb}%، مضاعف الربح ${odds}، قيمة الرهان ${bet}$. وضح مخاطر الإفلاس ونصائح إدارة رأس المال.`);
+        box.innerHTML = marked.parse(res);
+      } catch (e) { box.innerHTML = '⚠️ ' + e.message; }
+    }
+
+    // 4. وظائف استوديو الصور
+    function loadImageToCanvas(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = ev => {
+        uploadedImg = new Image();
+        uploadedImg.onload = () => applyImageFilters();
+        uploadedImg.src = ev.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function applyImageFilters() {
+      if (!uploadedImg) return;
+      const canvas = document.getElementById('imageCanvas');
+      const ctx = canvas.getContext('2d');
+      canvas.width = uploadedImg.width;
+      canvas.height = uploadedImg.height;
+
+      const b = document.getElementById('filterBright').value;
+      const c = document.getElementById('filterContrast').value;
+      const s = document.getElementById('filterSat').value;
+      const bl = document.getElementById('filterBlur').value;
+
+      document.getElementById('val-bright').innerText = b + '%';
+      document.getElementById('val-contrast').innerText = c + '%';
+      document.getElementById('val-sat').innerText = s + '%';
+      document.getElementById('val-blur').innerText = bl + 'px';
+
+      ctx.filter = `brightness(${b}%) contrast(${c}%) saturate(${s}%) blur(${bl}px)`;
+      ctx.drawImage(uploadedImg, 0, 0);
+
+      const text = document.getElementById('imgTextOverlay').value.trim();
+      if (text) {
+        ctx.filter = 'none';
+        ctx.font = `bold ${Math.max(24, canvas.width / 16)}px Cairo, sans-serif`;
+        ctx.fillStyle = '#fbbf24';
+        ctx.textAlign = 'center';
+        ctx.fillText(text, canvas.width / 2, canvas.height - 40);
+      }
+    }
+
+    function downloadEditedImage() {
+      const canvas = document.getElementById('imageCanvas');
+      if (!canvas.width) return alert('ارفع صورة أولاً.');
+      const a = document.createElement('a');
+      a.download = 'basm-edited.png';
+      a.href = canvas.toDataURL('image/png');
+      a.click();
+    }
+
+    async function analyzeUploadedImage() {
+      const canvas = document.getElementById('imageCanvas');
+      if (!canvas.width) return alert('ارفع صورة أولاً.');
+      const box = document.getElementById('visionAiResult');
+      box.classList.remove('hidden');
+      box.innerHTML = '⏳ جاري تحليل الصورة...';
+      try {
+        const base64 = canvas.toDataURL('image/jpeg', 0.85).split(',')[1];
+        const res = await callGemini('صف هذه الصورة بالتفصيل واستخرج أي نصوص مكتوبة بداخلها باللغة العربية:', base64, 'image/jpeg');
+        box.innerHTML = marked.parse(res);
+      } catch (e) { box.innerHTML = '⚠️ ' + e.message; }
+    }
+
+    // 5. وظائف مختبر الفيديو
+    function loadVideoFile(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      document.getElementById('videoPreview').src = URL.createObjectURL(file);
+    }
+
+    function updateVideoSettings() {
+      const vid = document.getElementById('videoPreview');
+      vid.playbackRate = parseFloat(document.getElementById('videoSpeed').value);
+      vid.style.filter = document.getElementById('videoFilter').value;
+    }
+
+    async function generateVideoScript() {
+      const topic = document.getElementById('videoTopic').value.trim();
+      if (!topic) return alert('اكتب فكرة الفيديو أولاً.');
+      const box = document.getElementById('videoScriptOutput');
+      box.classList.remove('hidden');
+      box.innerHTML = '⏳ جاري كتابة السيناريو والمشاهد...';
+      try {
+        const res = await callGemini(`اكتب سيناريو فيديو احترافي مقسم إلى مشاهد (المشهد، الوصف البصري، التعليق الصوتي) حول: ${topic}`);
+        box.innerHTML = marked.parse(res);
+      } catch (e) { box.innerHTML = '⚠️ ' + e.message; }
+    }
+
+    // النسخ الاحتياطي JSON لـ Google Drive
+    function exportBackupJSON() {
+      const backup = { date: new Date().toISOString(), chatHistory };
+      const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'basm_ai_backup.json';
+      a.click();
+    }
+
+    function importBackupJSON(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = ev => {
+        try {
+          const data = JSON.parse(ev.target.result);
+          if (Array.isArray(data.chatHistory)) {
+            chatHistory = data.chatHistory;
+            localStorage.setItem('basm_chat_history', JSON.stringify(chatHistory));
+            renderChat();
+            alert('تمت استعادة المحادثات بنجاح!');
+            closeModal('driveModal');
+          }
+        } catch { alert('ملف غير صالح.'); }
+      };
+      reader.readAsText(file);
+    }
+
+    renderChat();
+  </script>
+</body>
+</html>
