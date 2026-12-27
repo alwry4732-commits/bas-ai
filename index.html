@@ -81,14 +81,60 @@
       <p id="imgInfo" class="text-xs text-slate-300">لم يتم اختيار صورة.</p>
     </section>
 
-    <section id="tab-video" class="tab-panel hidden glass rounded-2xl p-4 space-y-2">
-      <h2 class="font-bold text-base">الفيديو</h2>
-      <p class="text-xs text-slate-300">قسم أدوات الفيديو.</p>
-    </section>
-  </main>
+    
+<section id="tab-video" class="tab-panel hidden flex-1 flex-col gap-3">
+  <div class="glass rounded-2xl p-4 flex flex-col gap-3">
+    <div>
+      <h2 class="text-base font-bold text-sky-300">الفيديو</h2>
+      <p class="text-xs text-slate-400">اكتب فكرة الفيديو لتوليد سيناريو، تقسيم مشاهد، ومطالبات (Prompts) جاهزة.</p>
+    </div>
 
-  <!-- نافذة مفتاح API -->
-  <div id="apiModal" class="hidden fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4">
+    <textarea
+      id="videoPromptInput"
+      rows="3"
+      placeholder="مثال: فيديو قصير يشرح الكواكب للأطفال بأسلوب كرتوني مبهج..."
+      class="w-full bg-slate-900 border border-slate-700 rounded-xl p-3 text-sm text-slate-100 focus:outline-none focus:border-sky-400"
+    ></textarea>
+
+    <div class="grid grid-cols-2 gap-2 text-xs">
+      <select id="videoAspect" class="bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-slate-100">
+        <option value="9:16 (عمودي - Reels/Shorts)">9:16 (عمودي)</option>
+        <option value="16:9 (أفقي - YouTube)">16:9 (أفقي)</option>
+        <option value="1:1 (مربع - منشور)">1:1 (مربع)</option>
+      </select>
+
+      <select id="videoDuration" class="bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-slate-100">
+        <option value="15 ثانية">15 ثانية</option>
+        <option value="30 ثانية">30 ثانية</option>
+        <option value="60 ثانية">60 ثانية</option>
+      </select>
+    </div>
+
+    <div class="flex items-center gap-2">
+      <button
+        type="button"
+        id="generateVideoPlanBtn"
+        class="px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-sm font-semibold"
+      >
+        توليد خطة الفيديو
+      </button>
+      <button
+        type="button"
+        id="copyVideoPlanBtn"
+        class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-sm"
+      >
+        نسخ النتيجة
+      </button>
+    </div>
+
+    <div id="videoResultBox" class="bg-slate-950/70 border border-slate-800 rounded-xl p-3 text-sm text-slate-200 min-h-[140px] whitespace-pre-wrap">
+      ستظهر هنا خطة المشاهد والمطالبات الإنجليزية والعربية بعد الضغط على «توليد خطة الفيديو».
+    </div>
+  </div>
+</section>
+
+  
+  
     <div class="glass rounded-2xl max-w-md w-full p-5 space-y-4">
       <h3 class="font-bold text-base">إعداد مفتاح Gemini API</h3>
       <input id="apiKeyInput" type="password" placeholder="AIza..." class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-sm" />
@@ -378,7 +424,97 @@
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', () => {
         navigator.serviceWorker.register('./sw.js').catch(() => {});
-      });
+      });(function initVideoTab() {
+  const videoPromptInput = document.getElementById('videoPromptInput');
+  const videoAspect = document.getElementById('videoAspect');
+  const videoDuration = document.getElementById('videoDuration');
+  const generateVideoPlanBtn = document.getElementById('generateVideoPlanBtn');
+  const copyVideoPlanBtn = document.getElementById('copyVideoPlanBtn');
+  const videoResultBox = document.getElementById('videoResultBox');
+
+  if (!generateVideoPlanBtn || !videoResultBox) return;
+
+  function readApiKey() {
+    if (typeof getApiKeySafe === 'function') {
+      const k = String(getApiKeySafe() || '').trim();
+      if (k) return k;
+    }
+    return (
+      localStorage.getItem('GEMINI_API_KEY') ||
+      localStorage.getItem('basm_api_key') ||
+      localStorage.getItem('apiKey') ||
+      ''
+    ).trim();
+  }
+
+  async function generateVideoPlan() {
+    const idea = (videoPromptInput?.value || '').trim();
+    if (!idea) {
+      videoResultBox.textContent = 'يرجى كتابة فكرة الفيديو أولاً.';
+      return;
+    }
+
+    const apiKey = readApiKey();
+    if (!apiKey) {
+      videoResultBox.textContent = 'يرجى إدخال مفتاح Gemini API أولاً من زر "مفتاح API".';
+      return;
+    }
+
+    const model = (document.getElementById('modelSelect')?.value || 'gemini-3.5-flash-lite').trim();
+    const aspect = videoAspect?.value || '9:16';
+    const duration = videoDuration?.value || '30 ثانية';
+
+    generateVideoPlanBtn.disabled = true;
+    videoResultBox.textContent = 'جاري توليد خطة الفيديو...';
+
+    const systemPrompt = [
+      'أنت مخرج ومصمم محتوى فيديو.',
+      `الأبعاد: ${aspect}، المدة: ${duration}.`,
+      'اكتب: 1) عنوان مقترح 2) تعليق صوتي مختصر 3) جدول مشاهد مرقّم 4) Prompt إنجليزي جاهز لأدوات توليد الفيديو.'
+    ].join('\n');
+
+    try {
+      const res = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            contents: [{ role: 'user', parts: [{ text: `${systemPrompt}\n\nالفكرة: ${idea}` }] }]
+          })
+        }
+      );
+
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data?.error?.message || `HTTP ${res.status}`);
+      }
+
+      const outText =
+        data?.candidates?.[0]?.content?.parts?.map((p) => p.text || '').join('\n').trim() ||
+        'لم يصل نص من النموذج.';
+      videoResultBox.textContent = outText;
+    } catch (err) {
+      videoResultBox.textContent = `خطأ: ${err.message}`;
+    } finally {
+      generateVideoPlanBtn.disabled = false;
+    }
+  }
+
+  generateVideoPlanBtn.addEventListener('click', generateVideoPlan);
+
+  copyVideoPlanBtn?.addEventListener('click', async () => {
+    const txt = (videoResultBox.textContent || '').trim();
+    if (!txt) return;
+    try {
+      await navigator.clipboard.writeText(txt);
+      const old = copyVideoPlanBtn.textContent;
+      copyVideoPlanBtn.textContent = 'تم النسخ';
+      setTimeout(() => (copyVideoPlanBtn.textContent = old), 1500);
+    } catch (_) {}
+  });
+})();
+
     }
 
     window.addEventListener('error', (ev) => {
