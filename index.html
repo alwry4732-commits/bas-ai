@@ -642,8 +642,8 @@ ${result}`;
       };
       reader.readAsText(file);
     }
-
-    renderChat();
+if (typeof renderChat === 'function') {
+  renderChat();
   </script>
 </body>
 </html>
