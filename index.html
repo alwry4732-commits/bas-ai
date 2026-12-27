@@ -70,13 +70,46 @@
       <pre id="agentOutput" class="text-xs bg-slate-950 p-3 rounded-xl overflow-x-auto"></pre>
     </section>
 
-    <section id="tab-casino" class="tab-panel hidden glass rounded-2xl p-4 space-y-2">
-      <h2 class="font-bold text-base">المحلل</h2>
-      <p class="text-xs text-slate-300">قسم التحليل والبيانات الجاهز للتوسيع.</p>
-    </section>
+<section id="tab-casino" class="tab-panel hidden flex-1 flex-col gap-3">
+  <div class="glass rounded-2xl p-4 flex flex-col gap-3">
+    <div>
+      <h2 class="text-base font-bold text-amber-300">المحلل</h2>
+      <p class="text-xs text-slate-400">أدخل أرقاماً أو نتائج أو ملاحظات لتحليل الأنماط، الاحتمالات، وإدارة المخاطر.</p>
+    </div>
 
-    <section id="tab-vision" class="tab-panel hidden glass rounded-2xl p-4 space-y-2">
-      <h2 class="font-bold text-base">الرؤية</h2>
+    <textarea
+      id="casinoInput"
+      rows="3"
+      placeholder="مثال: سلسلة نتائج 10 جولات، رأس المال، أو سيناريو تريد مراجعة احتمالاته..."
+      class="w-full bg-slate-900 border border-slate-700 rounded-xl p-3 text-sm text-slate-100 focus:outline-none focus:border-amber-400"
+    ></textarea>
+
+    <div class="flex items-center gap-2">
+      <button
+        type="button"
+        id="analyzeCasinoBtn"
+        class="px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-500 text-white text-sm font-semibold"
+      >
+        تحليل الآن
+      </button>
+      <button
+        type="button"
+        id="copyCasinoResultBtn"
+        class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-sm"
+      >
+        نسخ التحليل
+      </button>
+    </div>
+
+    <div id="casinoResultBox" class="bg-slate-950/70 border border-slate-800 rounded-xl p-3 text-sm text-slate-200 min-h-[140px] whitespace-pre-wrap">
+      ستظهر هنا قراءة الاحتمالات وملاحظات إدارة المخاطر بعد الضغط على «تحليل الآن».
+    </div>
+  </div>
+</section>
+
+
+    
+      
       <input id="imgInput" type="file" accept="image/*" class="text-xs" />
       <p id="imgInfo" class="text-xs text-slate-300">لم يتم اختيار صورة.</p>
     </section>
