@@ -305,16 +305,14 @@
     let quantChartInstance = null;
     let uploadedImg = null;
     let deferredPrompt = null;
+// تسجيل Service Worker لوضع التطبيق المستقل
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js');
+  });
+}
+window.addEventListener('beforeinstallprompt', (e) => {
 
-    // تسجيل Service Worker لتفعيل وضع التطبيق المستقل (PWA)
-    if ('serviceWorker' in navigator && window.location.protocol.startsWith('http')) {
-      window.addEventListener('load', () => {
-        navigator.serviceWorker.register('./sw.js').catch(() => {});
-      });
-    }
-
-    // التقاط حدث التثبيت الرسمي من Chrome
-    window.addEventListener('beforeinstallprompt', (e) => {
       e.preventDefault();
       deferredPrompt = e;
     });
