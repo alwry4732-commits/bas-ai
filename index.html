@@ -3,556 +3,385 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0f172a" />
   <title>basm AI</title>
-  <link rel="manifest" href="./manifest.webmanifest" />
+
+  <!-- أيقونة مدمجة جميلة (SVG Data URL) حتى لا تكون فارغة أبداً -->
+  <link id="app-favicon" rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 128 128'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%2338bdf8'/%3E%3Cstop offset='55%25' stop-color='%236366f1'/%3E%3Cstop offset='100%25' stop-color='%23f59e0b'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='128' height='128' rx='28' fill='%230f172a'/%3E%3Crect x='6' y='6' width='116' height='116' rx='24' fill='none' stroke='url(%23g)' stroke-width='4'/%3E%3Cpath d='M64 24l8 22 22 8-22 8-8 22-8-22-22-8 22-8z' fill='url(%23g)'/%3E%3Ctext x='64' y='105' text-anchor='middle' fill='%23f8fafc' font-family='Arial,sans-serif' font-size='28' font-weight='700'%3EAI%3C/text%3E%3C/svg%3E" />
+  <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 128 128'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%2338bdf8'/%3E%3Cstop offset='55%25' stop-color='%236366f1'/%3E%3Cstop offset='100%25' stop-color='%23f59e0b'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='128' height='128' rx='28' fill='%230f172a'/%3E%3Cpath d='M64 24l8 22 22 8-22 8-8 22-8-22-22-8 22-8z' fill='url(%23g)'/%3E%3Ctext x='64' y='105' text-anchor='middle' fill='%23f8fafc' font-family='Arial,sans-serif' font-size='28' font-weight='700'%3EAI%3C/text%3E%3C/svg%3E" />
+  <link rel="manifest" href="./manifest.json" />
+
   <script src="https://cdn.tailwindcss.com"></script>
-  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
   <style>
-    body {
-      background: #0b1120;
-      color: #f8fafc;
-      font-family: system-ui, -apple-system, sans-serif;
-    }
-    .glass {
-      background: rgba(15, 23, 42, 0.9);
-      border: 1px solid rgba(148, 163, 184, 0.2);
-      backdrop-filter: blur(10px);
-    }
+    body { background: #090d16; color: #e2e8f0; font-family: system-ui, -apple-system, sans-serif; }
+    .glass { background: rgba(15, 23, 42, 0.86); border: 1px solid rgba(148, 163, 184, 0.16); backdrop-filter: blur(10px); }
+    .tab-btn.active { background: #f59e0b; color: #090d16; font-weight: 700; }
   </style>
 </head>
 <body class="min-h-screen flex flex-col">
-  <header class="glass sticky top-0 z-20 px-4 py-3 flex flex-wrap items-center justify-between gap-2">
-    <div class="flex items-center gap-2">
-      <span class="font-extrabold text-lg text-sky-400">basm AI</span>
-      <nav class="flex items-center gap-1 text-xs">
-        <button type="button" data-tab="chat" class="tab-btn px-3 py-1.5 rounded-lg bg-sky-600 text-white">المساعد</button>
-        <button type="button" data-tab="agent" class="tab-btn px-3 py-1.5 rounded-lg bg-slate-800 text-slate-200">الوكيل</button>
-        <button type="button" data-tab="casino" class="tab-btn px-3 py-1.5 rounded-lg bg-slate-800 text-slate-200">المحلل</button>
-        <button type="button" data-tab="vision" class="tab-btn px-3 py-1.5 rounded-lg bg-slate-800 text-slate-200">الرؤية</button>
-        <button type="button" data-tab="video" class="tab-btn px-3 py-1.5 rounded-lg bg-slate-800 text-slate-200">الفيديو</button>
-      </nav>
+  <!-- الهيدر والأيقونة -->
+  <header class="sticky top-0 z-20 glass px-3 py-3 flex flex-col gap-2.5">
+    <div class="flex flex-wrap items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5">
+        <div class="w-10 h-10 rounded-xl bg-slate-900 border border-sky-400/50 flex items-center justify-center shadow-md shrink-0">
+          <svg class="w-7 h-7" viewBox="0 0 128 128" aria-hidden="true">
+            <defs>
+              <linearGradient id="logoGrad" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#38bdf8" />
+                <stop offset="55%" stop-color="#6366f1" />
+                <stop offset="100%" stop-color="#f59e0b" />
+              </linearGradient>
+            </defs>
+            <path d="M64 16l9 26 26 9-26 9-9 26-9-26-26-9 26-9z" fill="url(#logoGrad)" />
+            <circle cx="98" cy="96" r="11" fill="#f59e0b" opacity="0.9" />
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-base font-extrabold leading-tight text-white">basm AI</h1>
+          <p id="statusBar" class="text-[11px] text-slate-400">جاهز</p>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-1.5">
+        <select id="modelSelect" class="bg-slate-900 border border-slate-700 rounded-xl px-2.5 py-1.5 text-xs text-slate-100">
+          <option value="gemini-3.5-flash-lite" selected>gemini-3.5-flash-lite</option>
+          <option value="gemini-2.5-flash">gemini-2.5-flash</option>
+        </select>
+        <button type="button" id="toggleKeyPanelBtn" class="px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold">
+          مفتاح API
+        </button>
+        <button type="button" id="installBtn" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold">
+          تثبيت
+        </button>
+      </div>
     </div>
 
-    <div class="flex items-center gap-2 text-xs">
-      <select id="modelSelect" class="bg-slate-800 border border-slate-700 rounded-lg px-2 py-1.5 text-slate-100">
-        <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite</option>
-        <option value="gemini-2.5-pro">gemini-2.5-pro</option>
-      </select>
-      <button type="button" id="apiKeyBtn" class="px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-500 text-white">مفتاح API</button>
-      <button type="button" id="driveBtn" class="px-3 py-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-white">Drive</button>
-      <button type="button" id="installBtn" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white">تثبيت</button>
-    </div>
+    <!-- شريط التبويبات -->
+    <nav class="flex items-center gap-1.5 overflow-x-auto pb-0.5">
+      <button type="button" data-tab="chat" class="tab-btn active px-3.5 py-1.5 rounded-xl bg-slate-800 text-xs shrink-0">المساعد</button>
+      <button type="button" data-tab="casino" class="tab-btn px-3.5 py-1.5 rounded-xl bg-slate-800 text-xs shrink-0">المحلل</button>
+      <button type="button" data-tab="vision" class="tab-btn px-3.5 py-1.5 rounded-xl bg-slate-800 text-xs shrink-0">الرؤية</button>
+      <button type="button" data-tab="video" class="tab-btn px-3.5 py-1.5 rounded-xl bg-slate-800 text-xs shrink-0">الفيديو</button>
+    </nav>
   </header>
 
-  <main class="flex-1 max-w-4xl w-full mx-auto p-4 flex flex-col gap-4">
-    <div id="statusBar" class="text-xs text-slate-400">جاهز.</div>
+  <!-- لوحة مفتاح API -->
+  <section id="keyPanel" class="hidden mx-3 mt-3 glass rounded-2xl p-4 flex flex-col gap-2.5">
+    <div class="flex items-center justify-between">
+      <h2 class="text-sm font-bold text-amber-300">إعداد مفتاح Gemini API</h2>
+      <span id="keyStateBadge" class="text-xs text-slate-400">غير محفوظ</span>
+    </div>
+    <input id="apiKeyInput" type="password" placeholder="ألصق مفتاح AIza..." class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white" />
+    <div class="flex flex-wrap gap-2">
+      <button type="button" id="saveKeyBtn" class="px-4 py-2 rounded-xl bg-amber-500 text-slate-950 text-xs font-bold">حفظ المفتاح</button>
+      <button type="button" id="clearKeyBtn" class="px-3 py-2 rounded-xl bg-slate-800 text-rose-300 text-xs">مسح المفتاح</button>
+    </div>
+  </section>
 
+  <!-- المحتوى الرئيسي -->
+  <main class="flex-1 p-3 flex flex-col gap-3 max-w-4xl w-full mx-auto">
+    <!-- 1. المساعد -->
     <section id="tab-chat" class="tab-panel flex-1 flex flex-col gap-3">
-      <div id="chatBox" class="glass rounded-2xl p-4 flex-1 min-h-[340px] max-h-[60vh] overflow-y-auto space-y-3"></div>
-
-      <form id="chatForm" class="flex gap-2">
-        <input
-          id="promptInput"
-          type="text"
-          placeholder="اكتب رسالتك هنا..."
-          class="flex-1 bg-slate-900 border border-slate-700 rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-sky-500"
-        />
-        <button type="submit" id="sendBtn" class="px-5 py-3 rounded-xl bg-sky-600 hover:bg-sky-500 font-bold text-sm">
-          إرسال
-        </button>
-      </form>
+      <div class="glass rounded-2xl p-4 flex-1 flex flex-col gap-3">
+        <div class="flex items-center justify-between">
+          <h2 class="text-sm font-bold text-sky-300">المساعد</h2>
+          <button type="button" id="clearChatBtn" class="px-2.5 py-1 rounded-lg bg-slate-800 text-xs text-slate-300">مسح المحادثة</button>
+        </div>
+        <div id="chatBox" class="flex-1 min-h-[260px] max-h-[55vh] overflow-y-auto flex flex-col gap-2.5 bg-slate-950/60 border border-slate-800 rounded-xl p-3"></div>
+        <form id="chatForm" class="flex gap-2">
+          <input id="chatInput" type="text" placeholder="اكتب سؤالك هنا..." class="flex-1 bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white" />
+          <button type="submit" id="sendChatBtn" class="px-4 py-2.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 text-sm font-bold">إرسال</button>
+        </form>
+      </div>
     </section>
 
-    <section id="tab-agent" class="tab-panel hidden glass rounded-2xl p-4 space-y-2">
-      <h2 class="font-bold text-base">الوكيل المستقل</h2>
-      <p class="text-xs text-slate-300">أدخل مهمة ليقوم النموذج بتقسيمها إلى خطوات عملية.</p>
-      <button type="button" id="runAgentDemo" class="px-3 py-2 rounded-lg bg-sky-600 text-xs">تشغيل معاينة</button>
-      <pre id="agentOutput" class="text-xs bg-slate-950 p-3 rounded-xl overflow-x-auto"></pre>
+    <!-- 2. المحلل -->
+    <section id="tab-casino" class="tab-panel hidden flex-col gap-3">
+      <div class="glass rounded-2xl p-4 flex flex-col gap-3">
+        <div>
+          <h2 class="text-sm font-bold text-amber-300">المحلل</h2>
+          <p class="text-xs text-slate-400">تحليل الأنماط، الاحتمالات، وإدارة المخاطر.</p>
+        </div>
+        <textarea id="casinoInput" rows="4" placeholder="مثال: سلسلة نتائج، رأس المال، أو سيناريو..." class="w-full bg-slate-900 border border-slate-700 rounded-xl p-3 text-sm text-white"></textarea>
+        <div class="flex gap-2">
+          <button type="button" id="analyzeCasinoBtn" class="px-4 py-2 rounded-xl bg-amber-500 text-slate-950 text-sm font-bold">تحليل الآن</button>
+          <button type="button" data-copy="casinoResultBox" class="copy-btn px-3 py-2 rounded-xl bg-slate-800 text-xs">نسخ التحليل</button>
+        </div>
+        <pre id="casinoResultBox" class="bg-slate-950/70 border border-slate-800 rounded-xl p-3 text-sm whitespace-pre-wrap min-h-[150px]">النتيجة ستظهر هنا.</pre>
+      </div>
     </section>
 
-<section id="tab-casino" class="tab-panel hidden flex-1 flex-col gap-3">
-  <div class="glass rounded-2xl p-4 flex flex-col gap-3">
-    <div>
-      <h2 class="text-base font-bold text-amber-300">المحلل</h2>
-      <p class="text-xs text-slate-400">أدخل أرقاماً أو نتائج أو ملاحظات لتحليل الأنماط، الاحتمالات، وإدارة المخاطر.</p>
-    </div>
-
-    <textarea
-      id="casinoInput"
-      rows="3"
-      placeholder="مثال: سلسلة نتائج 10 جولات، رأس المال، أو سيناريو تريد مراجعة احتمالاته..."
-      class="w-full bg-slate-900 border border-slate-700 rounded-xl p-3 text-sm text-slate-100 focus:outline-none focus:border-amber-400"
-    ></textarea>
-
-    <div class="flex items-center gap-2">
-      <button
-        type="button"
-        id="analyzeCasinoBtn"
-        class="px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-500 text-white text-sm font-semibold"
-      >
-        تحليل الآن
-      </button>
-      <button
-        type="button"
-        id="copyCasinoResultBtn"
-        class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-sm"
-      >
-        نسخ التحليل
-      </button>
-    </div>
-
-    <div id="casinoResultBox" class="bg-slate-950/70 border border-slate-800 rounded-xl p-3 text-sm text-slate-200 min-h-[140px] whitespace-pre-wrap">
-      ستظهر هنا قراءة الاحتمالات وملاحظات إدارة المخاطر بعد الضغط على «تحليل الآن».
-    </div>
-  </div>
-</section>
-
-
-    
-      
-      <input id="imgInput" type="file" accept="image/*" class="text-xs" />
-      <p id="imgInfo" class="text-xs text-slate-300">لم يتم اختيار صورة.</p>
+    <!-- 3. الرؤية -->
+    <section id="tab-vision" class="tab-panel hidden flex-col gap-3">
+      <div class="glass rounded-2xl p-4 flex flex-col gap-3">
+        <div>
+          <h2 class="text-sm font-bold text-emerald-300">الرؤية</h2>
+          <p class="text-xs text-slate-400">ارفع صورة واكتب المطلوب تحليلها.</p>
+        </div>
+        <input id="imgInput" type="file" accept="image/*" class="text-xs text-slate-300" />
+        <p id="imgInfo" class="text-xs text-slate-400">لم يتم اختيار صورة بعد.</p>
+        <img id="imgPreview" alt="معاينة الصورة" class="hidden max-h-52 rounded-xl border border-slate-800 object-contain bg-slate-950" />
+        <textarea id="visionPromptInput" rows="2" placeholder="مثال: استخرج النص أو صف الصورة..." class="w-full bg-slate-900 border border-slate-700 rounded-xl p-3 text-sm text-white"></textarea>
+        <div class="flex gap-2">
+          <button type="button" id="analyzeVisionBtn" class="px-4 py-2 rounded-xl bg-emerald-500 text-slate-950 text-sm font-bold">تحليل الصورة</button>
+          <button type="button" data-copy="visionResultBox" class="copy-btn px-3 py-2 rounded-xl bg-slate-800 text-xs">نسخ النتيجة</button>
+        </div>
+        <pre id="visionResultBox" class="bg-slate-950/70 border border-slate-800 rounded-xl p-3 text-sm whitespace-pre-wrap min-h-[150px]">النتيجة ستظهر هنا.</pre>
+      </div>
     </section>
 
-    
-<section id="tab-video" class="tab-panel hidden flex-1 flex-col gap-3">
-  <div class="glass rounded-2xl p-4 flex flex-col gap-3">
-    <div>
-      <h2 class="text-base font-bold text-sky-300">الفيديو</h2>
-      <p class="text-xs text-slate-400">اكتب فكرة الفيديو لتوليد سيناريو، تقسيم مشاهد، ومطالبات (Prompts) جاهزة.</p>
-    </div>
-
-    <textarea
-      id="videoPromptInput"
-      rows="3"
-      placeholder="مثال: فيديو قصير يشرح الكواكب للأطفال بأسلوب كرتوني مبهج..."
-      class="w-full bg-slate-900 border border-slate-700 rounded-xl p-3 text-sm text-slate-100 focus:outline-none focus:border-sky-400"
-    ></textarea>
-
-    <div class="grid grid-cols-2 gap-2 text-xs">
-      <select id="videoAspect" class="bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-slate-100">
-        <option value="9:16 (عمودي - Reels/Shorts)">9:16 (عمودي)</option>
-        <option value="16:9 (أفقي - YouTube)">16:9 (أفقي)</option>
-        <option value="1:1 (مربع - منشور)">1:1 (مربع)</option>
-      </select>
-
-      <select id="videoDuration" class="bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-slate-100">
-        <option value="15 ثانية">15 ثانية</option>
-        <option value="30 ثانية">30 ثانية</option>
-        <option value="60 ثانية">60 ثانية</option>
-      </select>
-    </div>
-
-    <div class="flex items-center gap-2">
-      <button
-        type="button"
-        id="generateVideoPlanBtn"
-        class="px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-sm font-semibold"
-      >
-        توليد خطة الفيديو
-      </button>
-      <button
-        type="button"
-        id="copyVideoPlanBtn"
-        class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-sm"
-      >
-        نسخ النتيجة
-      </button>
-    </div>
-
-    <div id="videoResultBox" class="bg-slate-950/70 border border-slate-800 rounded-xl p-3 text-sm text-slate-200 min-h-[140px] whitespace-pre-wrap">
-      ستظهر هنا خطة المشاهد والمطالبات الإنجليزية والعربية بعد الضغط على «توليد خطة الفيديو».
-    </div>
-  </div>
-</section>
-
-  
-  
-    <div class="glass rounded-2xl max-w-md w-full p-5 space-y-4">
-      <h3 class="font-bold text-base">إعداد مفتاح Gemini API</h3>
-      <input id="apiKeyInput" type="password" placeholder="AIza..." class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-sm" />
-      <div class="flex justify-end gap-2">
-        <button type="button" data-close="apiModal" class="px-3 py-1.5 rounded-lg bg-slate-700 text-xs">إلغاء</button>
-        <button type="button" id="saveApiKeyBtn" class="px-4 py-1.5 rounded-lg bg-sky-600 text-xs font-bold">حفظ</button>
+    <!-- 4. الفيديو -->
+    <section id="tab-video" class="tab-panel hidden flex-col gap-3">
+      <div class="glass rounded-2xl p-4 flex flex-col gap-3">
+        <div>
+          <h2 class="text-sm font-bold text-indigo-300">الفيديو</h2>
+          <p class="text-xs text-slate-400">توليد سيناريو، تقسيم مشاهد، ومطالبات جاهزة.</p>
+        </div>
+        <textarea id="videoPromptInput" rows="3" placeholder="اكتب فكرة الفيديو..." class="w-full bg-slate-900 border border-slate-700 rounded-xl p-3 text-sm text-white"></textarea>
+        <div class="grid grid-cols-2 gap-2 text-xs">
+          <select id="videoAspect" class="bg-slate-900 border border-slate-700 rounded-xl p-2.5">
+            <option value="9:16 (عمودي)">9:16 (عمودي)</option>
+            <option value="16:9 (أفقي)">16:9 (أفقي)</option>
+          </select>
+          <select id="videoDuration" class="bg-slate-900 border border-slate-700 rounded-xl p-2.5">
+            <option value="15 ثانية">15 ثانية</option>
+            <option value="30 ثانية">30 ثانية</option>
+            <option value="60 ثانية">60 ثانية</option>
+          </select>
+        </div>
+        <div class="flex gap-2">
+          <button type="button" id="generateVideoPlanBtn" class="px-4 py-2 rounded-xl bg-indigo-500 text-white text-sm font-bold">توليد خطة الفيديو</button>
+          <button type="button" data-copy="videoResultBox" class="copy-btn px-3 py-2 rounded-xl bg-slate-800 text-xs">نسخ النتيجة</button>
+        </div>
+        <pre id="videoResultBox" class="bg-slate-950/70 border border-slate-800 rounded-xl p-3 text-sm whitespace-pre-wrap min-h-[150px]">النتيجة ستظهر هنا.</pre>
       </div>
-    </div>
-  </div>
-
-  <!-- نافذة Drive / النسخ الاحتياطي -->
-  <div id="driveModal" class="hidden fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4">
-    <div class="glass rounded-2xl max-w-md w-full p-5 space-y-4">
-      <h3 class="font-bold text-base">النسخ الاحتياطي والاستعادة</h3>
-      <div class="flex flex-wrap gap-2">
-        <button type="button" id="exportBtn" class="px-3 py-2 rounded-lg bg-emerald-600 text-xs font-bold">تصدير JSON</button>
-        <label class="px-3 py-2 rounded-lg bg-sky-600 text-xs font-bold cursor-pointer">
-          استيراد JSON
-          <input id="importInput" type="file" accept="application/json" class="hidden" />
-        </label>
-        <button type="button" id="clearChatBtn" class="px-3 py-2 rounded-lg bg-rose-700 text-xs">مسح المحادثة</button>
-      </div>
-      <div class="flex justify-end">
-        <button type="button" data-close="driveModal" class="px-3 py-1.5 rounded-lg bg-slate-700 text-xs">إغلاق</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- نافذة التثبيت اليدوي -->
-  <div id="installHelpModal" class="hidden fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4">
-    <div class="glass rounded-2xl max-w-md w-full p-5 space-y-3">
-      <h3 class="font-bold text-base">تثبيت التطبيق</h3>
-      <p class="text-xs text-slate-300 leading-6">
-        من قائمة Chrome (⋮) اختر <strong>إضافة إلى الشاشة الرئيسية</strong> أو <strong>تثبيت التطبيق</strong>.
-      </p>
-      <div class="flex justify-end">
-        <button type="button" data-close="installHelpModal" class="px-3 py-1.5 rounded-lg bg-slate-700 text-xs">إغلاق</button>
-      </div>
-    </div>
-  </div>
+    </section>
+  </main>
 
   <script>
-    const STORAGE_KEY = 'basm_ai_key';
-    const STORAGE_CHAT = 'basm_chat_history';
+    const KEY_STORAGE = 'BASM_GEMINI_API_KEY';
+    const CHAT_STORAGE = 'BASM_CHAT_HISTORY_V1';
+    const statusBar = document.getElementById('statusBar');
 
-    let deferredPrompt = null;
-    let chatHistory = [];
-
-    try {
-      const saved = JSON.parse(localStorage.getItem(STORAGE_CHAT) || '[]');
-      if (Array.isArray(saved)) chatHistory = saved;
-    } catch (_) {
-      chatHistory = [];
+    function setStatus(msg, isError = false) {
+      statusBar.textContent = msg;
+      statusBar.className = isError ? 'text-[11px] text-rose-400' : 'text-[11px] text-slate-400';
     }
 
-    function setStatus(msg) {
-      const el = document.getElementById('statusBar');
-      if (el) el.textContent = msg;
+    function getApiKey() {
+      return (localStorage.getItem(KEY_STORAGE) || '').trim();
     }
 
-    function openModal(id) {
-      const el = document.getElementById(id);
-      if (el) el.classList.remove('hidden');
+    function updateKeyBadge() {
+      const badge = document.getElementById('keyStateBadge');
+      const hasKey = Boolean(getApiKey());
+      badge.textContent = hasKey ? 'محفوظ محلياً' : 'غير محفوظ';
+      badge.className = hasKey ? 'text-xs text-emerald-400' : 'text-xs text-rose-400';
     }
 
-    function closeModal(id) {
-      const el = document.getElementById(id);
-      if (el) el.classList.add('hidden');
-    }
-
+    // إدارة التبويبات بعزل صارم
+    const tabButtons = document.querySelectorAll('.tab-btn');
+    const tabPanels = document.querySelectorAll('.tab-panel');
     function switchTab(tabName) {
-      document.querySelectorAll('.tab-panel').forEach((panel) => {
-        panel.classList.toggle('hidden', panel.id !== `tab-${tabName}`);
-      });
-      document.querySelectorAll('.tab-btn').forEach((btn) => {
-        const active = btn.dataset.tab === tabName;
-        btn.classList.toggle('bg-sky-600', active);
-        btn.classList.toggle('text-white', active);
-        btn.classList.toggle('bg-slate-800', !active);
-        btn.classList.toggle('text-slate-200', !active);
-      });
+      tabPanels.forEach((p) => p.classList.add('hidden'));
+      tabButtons.forEach((b) => b.classList.remove('active'));
+      const activePanel = document.getElementById(`tab-${tabName}`);
+      const activeBtn = document.querySelector(`.tab-btn[data-tab="${tabName}"]`);
+      if (activePanel) activePanel.classList.remove('hidden');
+      if (activeBtn) activeBtn.classList.add('active');
     }
+    tabButtons.forEach((btn) => btn.addEventListener('click', () => switchTab(btn.dataset.tab)));
 
-    function renderChat() {
-      const box = document.getElementById('chatBox');
-      if (!box) return;
-      box.innerHTML = '';
-
-      if (!chatHistory.length) {
-        box.innerHTML = '<p class="text-xs text-slate-400">ابدأ محادثة جديدة أو أضف مفتاح API من الأعلى.</p>';
-        return;
-      }
-
-      for (const item of chatHistory) {
-        const wrap = document.createElement('div');
-        const isUser = item.role === 'user';
-        wrap.className = `p-3 rounded-xl text-sm ${isUser ? 'bg-sky-950/70 border border-sky-800/60' : 'bg-slate-900 border border-slate-800'}`;
-
-        const label = document.createElement('div');
-        label.className = 'text-[11px] text-slate-400 mb-1';
-        label.textContent = isUser ? 'أنت' : 'basm AI';
-
-        const body = document.createElement('div');
-        if (!isUser && window.marked) {
-          try {
-            body.innerHTML = marked.parse(String(item.text || ''));
-          } catch (_) {
-            body.textContent = String(item.text || '');
-          }
-        } else {
-          body.textContent = String(item.text || '');
-        }
-
-        wrap.appendChild(label);
-        wrap.appendChild(body);
-        box.appendChild(wrap);
-      }
-      box.scrollTop = box.scrollHeight;
-    }
-
-    function saveHistory() {
-      try {
-        localStorage.setItem(STORAGE_CHAT, JSON.stringify(chatHistory));
-      } catch (_) {}
-    }
-
-    async function sendMessage(text) {
-      const clean = text.trim();
-      if (!clean) return;
-
-      const apiKey = (localStorage.getItem(STORAGE_KEY) || '').trim();
-      const model = document.getElementById('modelSelect')?.value || 'gemini-2.5-flash';
-
-      chatHistory.push({ role: 'user', text: clean });
-      saveHistory();
-      renderChat();
-
-      if (!apiKey) {
-        chatHistory.push({ role: 'assistant', text: 'يرجى إدخال مفتاح Gemini API أولاً من زر "مفتاح API".' });
-        saveHistory();
-        renderChat();
-        openModal('apiModal');
-        return;
-      }
-
-      setStatus('جاري الإرسال...');
-      const sendBtn = document.getElementById('sendBtn');
-      if (sendBtn) sendBtn.disabled = true;
-
-      try {
-        const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
-        const contents = chatHistory.map((m) => ({
-          role: m.role === 'user' ? 'user' : 'model',
-          parts: [{ text: m.text }]
-        }));
-
-        const res = await fetch(url, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ contents })
-        });
-        const data = await res.json();
-
-        if (!res.ok) {
-          throw new Error(data?.error?.message || `HTTP ${res.status}`);
-        }
-
-        const reply = data?.candidates?.[0]?.content?.parts?.map((p) => p.text || '').join('') || 'لا يوجد رد.';
-        chatHistory.push({ role: 'assistant', text: reply });
-        saveHistory();
-        renderChat();
-        setStatus('تم الاستلام.');
-      } catch (err) {
-        chatHistory.push({ role: 'assistant', text: `خطأ: ${err.message}` });
-        saveHistory();
-        renderChat();
-        setStatus('حدث خطأ أثناء الاتصال.');
-      } finally {
-        if (sendBtn) sendBtn.disabled = false;
-      }
-    }
-
-    function exportBackupJSON() {
-      const backup = { date: new Date().toISOString(), chatHistory };
-      const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' });
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(blob);
-      a.download = 'basm_ai_backup.json';
-      a.click();
-      URL.revokeObjectURL(a.href);
-    }
-
-    function importBackupJSON(e) {
-      const file = e.target.files?.[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = (ev) => {
-        try {
-          const data = JSON.parse(String(ev.target?.result || '{}'));
-          if (Array.isArray(data.chatHistory)) {
-            chatHistory = data.chatHistory;
-            saveHistory();
-            renderChat();
-            alert('تمت استعادة المحادثات بنجاح.');
-            closeModal('driveModal');
-          } else {
-            alert('ملف غير صالح.');
-          }
-        } catch (_) {
-          alert('ملف غير صالح.');
-        }
-      };
-      reader.readAsText(file);
-    }
-
-    document.addEventListener('DOMContentLoaded', () => {
-      document.querySelectorAll('.tab-btn').forEach((btn) => {
-        btn.addEventListener('click', () => switchTab(btn.dataset.tab));
-      });
-
-      document.querySelectorAll('[data-close]').forEach((btn) => {
-        btn.addEventListener('click', () => closeModal(btn.dataset.close));
-      });
-
-      document.getElementById('apiKeyBtn')?.addEventListener('click', () => {
-        const input = document.getElementById('apiKeyInput');
-        if (input) input.value = localStorage.getItem(STORAGE_KEY) || '';
-        openModal('apiModal');
-      });
-
-      document.getElementById('saveApiKeyBtn')?.addEventListener('click', () => {
-        const val = (document.getElementById('apiKeyInput')?.value || '').trim();
-        localStorage.setItem(STORAGE_KEY, val);
-        closeModal('apiModal');
-        setStatus(val ? 'تم حفظ مفتاح API محلياً.' : 'تم مسح مفتاح API.');
-      });
-
-      document.getElementById('driveBtn')?.addEventListener('click', () => openModal('driveModal'));
-      document.getElementById('exportBtn')?.addEventListener('click', exportBackupJSON);
-      document.getElementById('importInput')?.addEventListener('change', importBackupJSON);
-
-      document.getElementById('clearChatBtn')?.addEventListener('click', () => {
-        chatHistory = [];
-        saveHistory();
-        renderChat();
-        closeModal('driveModal');
-      });
-
-      document.getElementById('installBtn')?.addEventListener('click', async () => {
-        if (deferredPrompt) {
-          deferredPrompt.prompt();
-          const { outcome } = await deferredPrompt.userChoice;
-          if (outcome === 'accepted') deferredPrompt = null;
-        } else {
-          openModal('installHelpModal');
-        }
-      });
-
-      document.getElementById('chatForm')?.addEventListener('submit', (e) => {
-        e.preventDefault();
-        const input = document.getElementById('promptInput');
-        if (!input) return;
-        const val = input.value;
-        input.value = '';
-        sendMessage(val);
-      });
-
-      document.getElementById('runAgentDemo')?.addEventListener('click', () => {
-        const out = document.getElementById('agentOutput');
-        if (out) out.textContent = '1. تحديد الهدف\n2. جمع المعطيات\n3. تنفيذ الخطوة الأولى';
-      });
-
-      document.getElementById('imgInput')?.addEventListener('change', (e) => {
-        const f = e.target.files?.[0];
-        const info = document.getElementById('imgInfo');
-        if (info) info.textContent = f ? `الملف: ${f.name}` : 'لم يتم اختيار صورة.';
-      });
-
-      renderChat();
+    // لوحة المفتاح
+    const keyPanel = document.getElementById('keyPanel');
+    const apiKeyInput = document.getElementById('apiKeyInput');
+    document.getElementById('toggleKeyPanelBtn').addEventListener('click', () => {
+      keyPanel.classList.toggle('hidden');
+      apiKeyInput.value = getApiKey();
+    });
+    document.getElementById('saveKeyBtn').addEventListener('click', () => {
+      const val = apiKeyInput.value.trim();
+      if (!val) return setStatus('أدخل مفتاحاً صالحاً أولاً', true);
+      localStorage.setItem(KEY_STORAGE, val);
+      updateKeyBadge();
+      keyPanel.classList.add('hidden');
+      setStatus('تم حفظ مفتاح API');
+    });
+    document.getElementById('clearKeyBtn').addEventListener('click', () => {
+      localStorage.removeItem(KEY_STORAGE);
+      apiKeyInput.value = '';
+      updateKeyBadge();
+      setStatus('تم مسح مفتاح API');
     });
 
+    // استدعاء Gemini الموحد
+    async function callGemini(parts) {
+      const apiKey = getApiKey();
+      if (!apiKey) throw new Error('يرجى إدخال مفتاح Gemini API أولاً من زر "مفتاح API".');
+      const model = (document.getElementById('modelSelect').value || 'gemini-3.5-flash-lite').trim();
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+      const res = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ contents: [{ role: 'user', parts }] })
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data?.error?.message || `HTTP ${res.status}`);
+      return data?.candidates?.[0]?.content?.parts?.map((p) => p.text || '').join('\n').trim() || 'لم يصل نص.';
+    }
+
+    // أزرار النسخ
+    document.querySelectorAll('.copy-btn').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const box = document.getElementById(btn.dataset.copy);
+        if (!box?.textContent?.trim()) return;
+        try {
+          await navigator.clipboard.writeText(box.textContent.trim());
+          const old = btn.textContent;
+          btn.textContent = 'تم النسخ';
+          setTimeout(() => (btn.textContent = old), 1400);
+        } catch (_) {}
+      });
+    });
+
+    // المساعد
+    const chatBox = document.getElementById('chatBox');
+    let chatHistory = JSON.parse(localStorage.getItem(CHAT_STORAGE) || '[]');
+    function renderChat() {
+      chatBox.innerHTML = '';
+      chatHistory.forEach((m) => {
+        const div = document.createElement('div');
+        div.className = m.role === 'user'
+          ? 'self-start bg-sky-500/20 border border-sky-400/30 rounded-xl px-3 py-2 text-sm max-w-[85%] whitespace-pre-wrap'
+          : 'self-end bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-sm max-w-[85%] whitespace-pre-wrap';
+        div.textContent = m.text;
+        chatBox.appendChild(div);
+      });
+      chatBox.scrollTop = chatBox.scrollHeight;
+    }
+    document.getElementById('clearChatBtn').addEventListener('click', () => {
+      chatHistory = [];
+      localStorage.removeItem(CHAT_STORAGE);
+      renderChat();
+    });
+    document.getElementById('chatForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const input = document.getElementById('chatInput');
+      const text = input.value.trim();
+      if (!text) return;
+      input.value = '';
+      chatHistory.push({ role: 'user', text });
+      renderChat();
+      setStatus('جاري الرد...');
+      try {
+        const reply = await callGemini([{ text }]);
+        chatHistory.push({ role: 'model', text: reply });
+        localStorage.setItem(CHAT_STORAGE, JSON.stringify(chatHistory.slice(-40)));
+        renderChat();
+        setStatus('جاهز');
+      } catch (err) {
+        chatHistory.push({ role: 'model', text: `خطأ: ${err.message}` });
+        renderChat();
+        setStatus(err.message, true);
+      }
+    });
+
+    // المحلل
+    document.getElementById('analyzeCasinoBtn').addEventListener('click', async () => {
+      const box = document.getElementById('casinoResultBox');
+      const input = document.getElementById('casinoInput').value.trim();
+      if (!input) return (box.textContent = 'أدخل البيانات أولاً.');
+      box.textContent = 'جاري التحليل...';
+      try {
+        box.textContent = await callGemini([{
+          text: `حلّل المدخلات التالية رياضياً وإحصائياً مع ذكر الأنماط والاحتمالات وإدارة المخاطر:\n${input}`
+        }]);
+      } catch (err) {
+        box.textContent = `خطأ: ${err.message}`;
+      }
+    });
+
+    // الرؤية
+    let selectedFile = null;
+    document.getElementById('imgInput').addEventListener('change', (e) => {
+      selectedFile = e.target.files?.[0] || null;
+      const info = document.getElementById('imgInfo');
+      const preview = document.getElementById('imgPreview');
+      if (!selectedFile) {
+        info.textContent = 'لم يتم اختيار صورة بعد.';
+        preview.classList.add('hidden');
+        return;
+      }
+      info.textContent = `${selectedFile.name} (${Math.max(1, Math.round(selectedFile.size / 1024))} KB)`;
+      preview.src = URL.createObjectURL(selectedFile);
+      preview.classList.remove('hidden');
+    });
+
+    function toBase64(file) {
+      return new Promise((resolve, reject) => {
+        const r = new FileReader();
+        r.onload = () => resolve(String(r.result || '').split(',')[1] || '');
+        r.onerror = () => reject(new Error('تعذر قراءة الصورة'));
+        r.readAsDataURL(file);
+      });
+    }
+
+    document.getElementById('analyzeVisionBtn').addEventListener('click', async () => {
+      const box = document.getElementById('visionResultBox');
+      if (!selectedFile) return (box.textContent = 'اختر صورة أولاً.');
+      const prompt = document.getElementById('visionPromptInput').value.trim() || 'حلّل هذه الصورة بدقة.';
+      box.textContent = 'جاري تحليل الصورة...';
+      try {
+        const data = await toBase64(selectedFile);
+        box.textContent = await callGemini([
+          { text: prompt },
+          { inline_data: { mime_type: selectedFile.type || 'image/jpeg', data } }
+        ]);
+      } catch (err) {
+        box.textContent = `خطأ: ${err.message}`;
+      }
+    });
+
+    // الفيديو
+    document.getElementById('generateVideoPlanBtn').addEventListener('click', async () => {
+      const box = document.getElementById('videoResultBox');
+      const idea = document.getElementById('videoPromptInput').value.trim();
+      if (!idea) return (box.textContent = 'اكتب فكرة الفيديو أولاً.');
+      const aspect = document.getElementById('videoAspect').value;
+      const duration = document.getElementById('videoDuration').value;
+      box.textContent = 'جاري توليد الخطة...';
+      try {
+        box.textContent = await callGemini([{
+          text: `اكتب خطة فيديو احترافية (سيناريو، تقسيم مشاهد، ومطالبات Prompt) للفكرة: ${idea}\nالأبعاد: ${aspect}\nالمدة: ${duration}`
+        }]);
+      } catch (err) {
+        box.textContent = `خطأ: ${err.message}`;
+      }
+    });
+
+    // التثبيت PWA
+    let deferredPrompt = null;
     window.addEventListener('beforeinstallprompt', (e) => {
       e.preventDefault();
       deferredPrompt = e;
     });
-
-    if ('serviceWorker' in navigator) {
-      window.addEventListener('load', () => {
-        navigator.serviceWorker.register('./sw.js').catch(() => {});
-      });(function initVideoTab() {
-  const videoPromptInput = document.getElementById('videoPromptInput');
-  const videoAspect = document.getElementById('videoAspect');
-  const videoDuration = document.getElementById('videoDuration');
-  const generateVideoPlanBtn = document.getElementById('generateVideoPlanBtn');
-  const copyVideoPlanBtn = document.getElementById('copyVideoPlanBtn');
-  const videoResultBox = document.getElementById('videoResultBox');
-
-  if (!generateVideoPlanBtn || !videoResultBox) return;
-
-  function readApiKey() {
-    if (typeof getApiKeySafe === 'function') {
-      const k = String(getApiKeySafe() || '').trim();
-      if (k) return k;
-    }
-    return (
-      localStorage.getItem('GEMINI_API_KEY') ||
-      localStorage.getItem('basm_api_key') ||
-      localStorage.getItem('apiKey') ||
-      ''
-    ).trim();
-  }
-
-  async function generateVideoPlan() {
-    const idea = (videoPromptInput?.value || '').trim();
-    if (!idea) {
-      videoResultBox.textContent = 'يرجى كتابة فكرة الفيديو أولاً.';
-      return;
-    }
-
-    const apiKey = readApiKey();
-    if (!apiKey) {
-      videoResultBox.textContent = 'يرجى إدخال مفتاح Gemini API أولاً من زر "مفتاح API".';
-      return;
-    }
-
-    const model = (document.getElementById('modelSelect')?.value || 'gemini-3.5-flash-lite').trim();
-    const aspect = videoAspect?.value || '9:16';
-    const duration = videoDuration?.value || '30 ثانية';
-
-    generateVideoPlanBtn.disabled = true;
-    videoResultBox.textContent = 'جاري توليد خطة الفيديو...';
-
-    const systemPrompt = [
-      'أنت مخرج ومصمم محتوى فيديو.',
-      `الأبعاد: ${aspect}، المدة: ${duration}.`,
-      'اكتب: 1) عنوان مقترح 2) تعليق صوتي مختصر 3) جدول مشاهد مرقّم 4) Prompt إنجليزي جاهز لأدوات توليد الفيديو.'
-    ].join('\n');
-
-    try {
-      const res = await fetch(
-        `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`,
-        {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            contents: [{ role: 'user', parts: [{ text: `${systemPrompt}\n\nالفكرة: ${idea}` }] }]
-          })
-        }
-      );
-
-      const data = await res.json();
-      if (!res.ok) {
-        throw new Error(data?.error?.message || `HTTP ${res.status}`);
+    document.getElementById('installBtn').addEventListener('click', async () => {
+      if (deferredPrompt) {
+        deferredPrompt.prompt();
+        await deferredPrompt.userChoice;
+        deferredPrompt = null;
+      } else {
+        alert('لتثبيت التطبيق: افتح القائمة (⋮) في المتصفح واختر "الإضافة إلى الشاشة الرئيسية".');
       }
-
-      const outText =
-        data?.candidates?.[0]?.content?.parts?.map((p) => p.text || '').join('\n').trim() ||
-        'لم يصل نص من النموذج.';
-      videoResultBox.textContent = outText;
-    } catch (err) {
-      videoResultBox.textContent = `خطأ: ${err.message}`;
-    } finally {
-      generateVideoPlanBtn.disabled = false;
-    }
-  }
-
-  generateVideoPlanBtn.addEventListener('click', generateVideoPlan);
-
-  copyVideoPlanBtn?.addEventListener('click', async () => {
-    const txt = (videoResultBox.textContent || '').trim();
-    if (!txt) return;
-    try {
-      await navigator.clipboard.writeText(txt);
-      const old = copyVideoPlanBtn.textContent;
-      copyVideoPlanBtn.textContent = 'تم النسخ';
-      setTimeout(() => (copyVideoPlanBtn.textContent = old), 1500);
-    } catch (_) {}
-  });
-})();
-
-    }
-
-    window.addEventListener('error', (ev) => {
-      setStatus(`خطأ JS: ${ev.message || 'غير معروف'}`);
     });
+
+    // Service Worker
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));
+    }
+
+    updateKeyBadge();
+    renderChat();
   </script>
 </body>
 </html>
