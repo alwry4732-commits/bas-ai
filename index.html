@@ -384,11 +384,15 @@
     renderChat();
   </script>
 </body>
-</د<!-- حافظة basm AI المستقلة (تُسجّل كل العمليات محلياً) -->
+<!-- حافظة basm AI المستقلة (نسخة مطوّرة: حفظ تلقائي + تصفية حسب النوع) -->
 <section id="basm-vault-panel" dir="rtl" style="margin:16px 0;padding:14px;border-radius:14px;background:#0f172a;color:#f8fafc;border:1px solid #1e293b;font-family:system-ui,-apple-system,sans-serif;">
   <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin-bottom:10px;">
     <strong>حافظة العمليات والروابط (<span id="vault-count">0</span>)</strong>
-    <div style="display:flex;gap:6px;flex-wrap:wrap;">
+    <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+      <label style="display:inline-flex;align-items:center;gap:5px;padding:6px 10px;border-radius:8px;background:#1e293b;color:#fde68a;font-size:12px;cursor:pointer;">
+        <input type="checkbox" id="vault-auto-toggle" checked style="accent-color:#f59e0b;">
+        حفظ تلقائي للردود
+      </label>
       <button type="button" id="vault-export" style="padding:6px 10px;border-radius:8px;border:0;background:#1e293b;color:#e2e8f0;cursor:pointer;">تصدير</button>
       <button type="button" id="vault-import-btn" style="padding:6px 10px;border-radius:8px;border:0;background:#1e293b;color:#e2e8f0;cursor:pointer;">استيراد</button>
       <input type="file" id="vault-import-file" accept="application/json" style="display:none;">
@@ -407,6 +411,14 @@
     <button type="button" id="vault-save" style="padding:9px 14px;border-radius:10px;border:0;background:#f59e0b;color:#0f172a;font-weight:700;cursor:pointer;">حفظ</button>
   </div>
 
+  <div id="vault-filters" style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px;">
+    <button type="button" data-filter="all" style="padding:5px 10px;border-radius:999px;border:1px solid #f59e0b;background:#f59e0b;color:#0f172a;font-weight:700;font-size:12px;cursor:pointer;">الكل</button>
+    <button type="button" data-filter="video" style="padding:5px 10px;border-radius:999px;border:1px solid #334155;background:#020617;color:#e2e8f0;font-size:12px;cursor:pointer;">فيديو</button>
+    <button type="button" data-filter="link" style="padding:5px 10px;border-radius:999px;border:1px solid #334155;background:#020617;color:#e2e8f0;font-size:12px;cursor:pointer;">روابط</button>
+    <button type="button" data-filter="result" style="padding:5px 10px;border-radius:999px;border:1px solid #334155;background:#020617;color:#e2e8f0;font-size:12px;cursor:pointer;">نتائج</button>
+    <button type="button" data-filter="action" style="padding:5px 10px;border-radius:999px;border:1px solid #334155;background:#020617;color:#e2e8f0;font-size:12px;cursor:pointer;">عمليات</button>
+  </div>
+
   <input id="vault-search" type="search" placeholder="ابحث في سجل العمليات..." style="width:100%;box-sizing:border-box;padding:8px 12px;border-radius:10px;border:1px solid #1e293b;background:#020617;color:#e2e8f0;margin-bottom:10px;">
 
   <div id="vault-list" style="display:flex;flex-direction:column;gap:8px;max-height:320px;overflow:auto;"></div>
@@ -415,7 +427,11 @@
 <script>
 (() => {
   const STORAGE_KEY = 'basm_ai_vault_v1';
+  const AUTO_KEY = 'basm_ai_vault_auto_v1';
   const MAX_ITEMS = 500;
+  let activeFilter = 'all';
+
+  const isAutoEnabled = () => localStorage.getItem(AUTO_KEY) !== '0';
 
   const readVault = () => {
     try {
@@ -462,7 +478,6 @@
         createdAt: new Date().toISOString()
       };
 
-      // منع التكرار المتتالي لنفس المحتوى والنوع
       if (items[0] && items[0].type === entry.type && items[0].content === entry.content) {
         return items[0];
       }
@@ -482,10 +497,8 @@
     }
   };
 
-  // واجهة عامة لاستدعائها من أي مكان داخل التطبيق
   window.basmVault = api;
 
-  // التقاط النسخ من الحافظة (Clipboard API / copy event)
   document.addEventListener('copy', () => {
     setTimeout(() => {
       const sel = window.getSelection ? String(window.getSelection()) : '';
@@ -512,7 +525,6 @@
     };
   }
 
-  // التقاط أحداث التطبيق المخصصة (مثال: basm:operation)
   window.addEventListener('basm:operation', (ev) => {
     const d = ev.detail || {};
     api.add({
@@ -524,22 +536,34 @@
     });
   });
 
-  // التقاط طلبات الشبكة (fetch) لتسجيل عمليات التوليد/الروابط تلقائياً
   if (typeof window.fetch === 'function') {
     const origFetch = window.fetch.bind(window);
     window.fetch = async (...args) => {
       const reqUrl = typeof args[0] === 'string' ? args[0] : (args[0]?.url || '');
       const response = await origFetch(...args);
       try {
+        if (!isAutoEnabled()) return response;
         const clone = response.clone();
         const ct = clone.headers.get('content-type') || '';
         if (ct.includes('application/json')) {
           const data = await clone.json().catch(() => null);
+          const geminiText = data?.candidates?.[0]?.content?.parts
+            ?.map((p) => p?.text || '')
+            .join('\n')
+            .trim();
           const foundUrl = data?.video_url || data?.url || extractUrl(JSON.stringify(data || {}));
-          if (foundUrl) {
+
+          if (geminiText) {
+            api.add({
+              type: 'result',
+              title: 'رد تلقائي من basm AI',
+              content: geminiText,
+              meta: { endpoint: reqUrl }
+            });
+          } else if (foundUrl) {
             api.add({
               type: /video|\.mp4|webm/i.test(foundUrl) ? 'video' : 'link',
-              title: 'نتيجة طلب شبكة',
+              title: 'رابط ناتج تلقائياً',
               content: foundUrl,
               url: foundUrl,
               meta: { endpoint: reqUrl, status: response.status }
@@ -553,23 +577,38 @@
 
   const $ = (id) => document.getElementById(id);
 
+  function updateFilterButtons() {
+    document.querySelectorAll('#vault-filters button').forEach((btn) => {
+      const active = btn.getAttribute('data-filter') === activeFilter;
+      btn.style.background = active ? '#f59e0b' : '#020617';
+      btn.style.color = active ? '#0f172a' : '#e2e8f0';
+      btn.style.borderColor = active ? '#f59e0b' : '#334155';
+      btn.style.fontWeight = active ? '700' : '400';
+    });
+  }
+
   function render() {
     const listEl = $('vault-list');
     const countEl = $('vault-count');
     const q = ($('vault-search')?.value || '').trim().toLowerCase();
     if (!listEl || !countEl) return;
 
-    const items = readVault().filter((it) =>
-      !q ||
-      it.content.toLowerCase().includes(q) ||
-      it.title.toLowerCase().includes(q) ||
-      it.type.toLowerCase().includes(q)
-    );
+    const allItems = readVault();
+    const items = allItems.filter((it) => {
+      const matchesType = activeFilter === 'all' || it.type === activeFilter;
+      const matchesQuery =
+        !q ||
+        it.content.toLowerCase().includes(q) ||
+        it.title.toLowerCase().includes(q) ||
+        it.type.toLowerCase().includes(q);
+      return matchesType && matchesQuery;
+    });
 
-    countEl.textContent = String(readVault().length);
+    countEl.textContent = String(allItems.length);
+    updateFilterButtons();
 
     if (!items.length) {
-      listEl.innerHTML = '<div style="color:#94a3b8;font-size:13px;padding:8px;">لا توجد عمليات محفوظة بعد.</div>';
+      listEl.innerHTML = '<div style="color:#94a3b8;font-size:13px;padding:8px;">لا توجد عناصر مطابقة في الحافظة.</div>';
       return;
     }
 
@@ -596,6 +635,21 @@
   }
 
   document.addEventListener('DOMContentLoaded', () => {
+    const autoToggle = $('vault-auto-toggle');
+    if (autoToggle) {
+      autoToggle.checked = isAutoEnabled();
+      autoToggle.addEventListener('change', () => {
+        localStorage.setItem(AUTO_KEY, autoToggle.checked ? '1' : '0');
+      });
+    }
+
+    $('vault-filters')?.addEventListener('click', (e) => {
+      const btn = e.target.closest('button[data-filter]');
+      if (!btn) return;
+      activeFilter = btn.getAttribute('data-filter') || 'all';
+      render();
+    });
+
     $('vault-save')?.addEventListener('click', () => {
       const input = $('vault-input');
       const type = $('vault-type')?.value || 'link';
@@ -651,5 +705,6 @@
   });
 })();
 </script>
+
 </body>
 </html>
