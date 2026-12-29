@@ -759,6 +759,85 @@ $('vault-list')?.addEventListener('click', (e) => {
   const box = card?.querySelector('.vault-video-box');
   playVaultVideo(btn.dataset.url, box);
 });
+(function attachVeoToVideoTab() {
+  const btn = document.getElementById('generateVideoPlanBtn');
+  const promptEl = document.getElementById('videoPromptInput');
+  const aspectEl = document.getElementById('videoAspect');
+  const durationEl = document.getElementById('videoDuration');
+  const boxEl = document.getElementById('videoResultBox');
+  if (!btn || !promptEl) return;
+
+  btn.addEventListener('click', async () => {
+    const prompt = (promptEl.value || '').trim();
+    if (!prompt) return;
+
+    const apiKey = (localStorage.getItem('BASM_GEMINI_API_KEY') || '').trim();
+    if (!apiKey) {
+      if (boxEl) boxEl.textContent = 'أدخل مفتاح API أولاً من زر "مفتاح API".';
+      return;
+    }
+
+    const aspectRatio = aspectEl?.value || '9:16';
+    const durationSeconds = Number(durationEl?.value || 15);
+    const originalText = btn.textContent;
+    btn.disabled = true;
+    btn.textContent = 'جاري التوليد...';
+    if (boxEl) boxEl.textContent = 'تم إرسال الطلب إلى Veo، بانتظار اكتمال العملية...';
+
+    try {
+      const startUrl = `https://generativelanguage.googleapis.com/v1beta/models/veo-2.0-generate-001:predictLongRunning?key=${encodeURIComponent(apiKey)}`;
+      const startRes = await fetch(startUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          instances: [{ prompt }],
+          parameters: { aspectRatio, durationSeconds }
+        })
+      });
+
+      const startData = await startRes.json();
+      if (!startRes.ok || !startData.name) {
+        throw new Error(startData.error?.message || 'تعذر بدء توليد الفيديو (تحقق من صلاحية/فوترة Veo).');
+      }
+
+      let videoUri = null;
+      for (let i = 0; i < 36; i++) {
+        await new Promise((r) => setTimeout(r, 5000));
+        const pollRes = await fetch(`https://generativelanguage.googleapis.com/v1beta/${startData.name}?key=${encodeURIComponent(apiKey)}`);
+        const pollData = await pollRes.json();
+        if (pollData.error) throw new Error(pollData.error.message || 'فشل أثناء معالجة الفيديو.');
+        if (pollData.done) {
+          const samples = pollData.response?.generateVideoResponse?.generatedSamples || [];
+          videoUri = samples[0]?.video?.uri || null;
+          break;
+        }
+      }
+
+      if (!videoUri) throw new Error('انتهت مهلة الانتظار قبل اكتمال الفيديو.');
+
+      const sep = videoUri.includes('?') ? '&' : '?';
+      const mediaRes = await fetch(`${videoUri}${sep}key=${encodeURIComponent(apiKey)}`);
+      if (!mediaRes.ok) throw new Error('تعذر تحميل ملف الفيديو النهائي.');
+
+      const blobUrl = URL.createObjectURL(await mediaRes.blob());
+      if (boxEl) boxEl.textContent = `تم التوليد: ${blobUrl}`;
+
+      if (typeof addToVault === 'function') {
+        addToVault({
+          type: 'video',
+          title: `فيديو: ${prompt.slice(0, 40)}`,
+          content: prompt,
+          url: blobUrl
+        });
+      }
+    } catch (err) {
+      if (boxEl) boxEl.textContent = `خطأ: ${err.message}`;
+    } finally {
+      btn.disabled = false;
+      btn.textContent = originalText;
+    }
+  });
+})();
 
 })();
 </script>
