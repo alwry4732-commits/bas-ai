@@ -702,7 +702,60 @@
     });
 
     render();
-  });
+  });const getVaultItems = () => {
+  if (typeof readVault === 'function') return readVault();
+  if (window.basmVault?.list) return window.basmVault.list();
+  try {
+    return JSON.parse(localStorage.getItem('basm_vault_v1') || '[]');
+  } catch {
+    return [];
+  }
+};
+
+const downloadTextFile = (filename, content) => {
+  const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = filename;
+  a.click();
+  URL.revokeObjectURL(a.href);
+};
+
+const formatVaultText = (items) =>
+  items.slice().reverse().map((it, i) =>
+    `[${i + 1}] ${it.title || 'item'} | ${it.type || ''}\n${it.url ? 'URL: ' + it.url + '\n' : ''}${it.content || ''}\n`
+  ).join('\n---\n');
+
+const playVaultVideo = (url, box) => {
+  if (!url || !box) return;
+  const direct = /\.(mp4|webm|ogg)(\?.*)?$/i.test(url) || url.startsWith('blob:');
+  box.innerHTML = direct
+    ? `<video controls autoplay playsinline src="${url}" style="width:100%;border-radius:8px;margin-top:6px;"></video>`
+    : `<a href="${url}" target="_blank" rel="noopener noreferrer">فتح الفيديو في نافذة جديدة</a>`;
+};
+$('vault-export-txt')?.addEventListener('click', () => {
+  const q = ($('vault-search')?.value || '').trim().toLowerCase();
+  const items = readVault().filter((it) => (it.type === 'result' || it.type === 'results') && (!q || (it.content || '').toLowerCase().includes(q) || (it.title || '').toLowerCase().includes(q)));
+  if (!items.length) return alert('No saved results to export.');
+  downloadTextFile('basm-ai-results.txt', formatVaultText(items));
+});
+
+$('vault-export-filtered')?.addEventListener('click', () => {
+  const q = ($('vault-search')?.value || '').trim().toLowerCase();
+  const f = typeof activeFilter !== 'undefined' ? activeFilter : 'all';
+  const items = readVault().filter((it) => (f === 'all' || it.type === f) && (!q || (it.content || '').toLowerCase().includes(q) || (it.title || '').toLowerCase().includes(q) || (it.type || '').toLowerCase().includes(q)));
+  if (!items.length) return alert('No items match the current filter.');
+  downloadTextFile(`basm-ai-${f}.txt`, formatVaultText(items));
+});
+
+$('vault-list')?.addEventListener('click', (e) => {
+  const btn = e.target.closest('.vault-play-btn');
+  if (!btn) return;
+  const card = btn.closest('[data-vault-item], .vault-item, li, div');
+  const box = card?.querySelector('.vault-video-box');
+  playVaultVideo(btn.dataset.url, box);
+});
+
 })();
 </script>
 
