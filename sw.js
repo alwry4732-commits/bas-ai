@@ -1,4 +1,4 @@
-const CACHE_NAME = 'basm-ai-v12';
+const CACHE_NAME = 'basm-ai-v13';
 const ASSETS = [
   './',
   './index.html'
