@@ -5,48 +5,552 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>basm AI</title>
   <style>
-    body { font-family: system-ui, sans-serif; background: #0f172a; color: #f8fafc; margin: 0; padding: 16px; }
-    .panel { max-width: 760px; margin: auto; display: grid; gap: 12px; }
-    textarea, select, button, pre { width: 100%; box-sizing: border-box; border-radius: 8px; padding: 10px; }
-    textarea, select { background: #1e293b; color: #f8fafc; border: 1px solid #334155; }
-    button { background: #f59e0b; color: #0f172a; font-weight: 700; border: 0; cursor: pointer; }
-    button.secondary { background: #334155; color: #f8fafc; }
-    .row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    :root {
+      --bg: #070b14;
+      --card: #0f172a;
+      --card-2: #162033;
+      --border: #25334d;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --amber: #f59e0b;
+      --blue: #2563eb;
+      --green: #15803d;
+      --red: #b91c1c;
+      --slate: #334155;
+      --cyan: #38bdf8;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 14px;
+      font-family: system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+    }
+    .app { max-width: 820px; margin: 0 auto; display: grid; gap: 14px; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 14px;
+      display: grid;
+      gap: 12px;
+    }
+    .topbar-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand-badge {
+      width: 42px; height: 42px; border-radius: 12px;
+      background: #111827; border: 1px solid var(--border);
+      display: grid; place-items: center; color: var(--amber); font-size: 20px; font-weight: 800;
+    }
+    .brand h1 { margin: 0; font-size: 1.25rem; }
+    .brand small { color: var(--muted); display: block; }
+    .controls-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .tabs-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+    .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
     .row-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
-    pre { background: #020617; border: 1px solid #1e293b; white-space: pre-wrap; min-height: 160px; line-height: 1.7; }
-    .status { font-size: 0.9rem; color: #38bdf8; min-height: 1.2em; }
+    .row-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+    button, select, input, textarea {
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      padding: 10px 12px;
+      font: inherit;
+      color: var(--text);
+      background: var(--card-2);
+    }
+    textarea { width: 100%; resize: vertical; }
+    button { cursor: pointer; font-weight: 700; border: 0; background: var(--slate); }
+    button.amber { background: var(--amber); color: #0f172a; }
+    button.blue { background: var(--blue); color: #fff; }
+    button.green { background: var(--green); color: #fff; }
+    button.red { background: var(--red); color: #fff; }
+    button.ghost { background: var(--card-2); border: 1px solid var(--border); color: var(--text); }
+    button.active-tab { background: var(--amber); color: #0f172a; }
+    button:disabled { opacity: 0.55; cursor: not-allowed; }
+    .section-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .section-title { margin: 0; font-size: 1.05rem; color: var(--amber); }
+    .local-tag { color: #4ade80; font-size: 0.9rem; font-weight: 700; }
+    .box {
+      background: #050913;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      min-height: 150px;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+    }
+    .chat-log { display: grid; gap: 8px; }
+    .msg { padding: 10px 12px; border-radius: 12px; border: 1px solid var(--border); white-space: pre-wrap; }
+    .msg.user { background: #172554; }
+    .msg.assistant { background: #0f172a; }
+    .status { color: var(--cyan); font-size: 0.9rem; min-height: 1.2em; }
+    .vault-list { display: grid; gap: 8px; }
+    .vault-item {
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 12px;
+      display: grid;
+      gap: 6px;
+    }
+    .vault-meta { display: flex; justify-content: space-between; gap: 8px; color: var(--muted); font-size: 0.85rem; }
+    .hidden { display: none !important; }
+    @media (max-width: 600px) {
+      .tabs-row, .row-3, .row-4 { grid-template-columns: repeat(2, 1fr); }
+    }
   </style>
 </head>
 <body>
-  <main class="panel">
-    <h1>basm AI — الفيديو</h1>
-    <textarea id="videoPromptInput" rows="4" placeholder="اكتب فكرة الفيديو أو المشهد..."></textarea>
-    <div class="row">
-      <select id="videoAspect">
-        <option value="9:16">9:16</option>
-        <option value="16:9">16:9</option>
-        <option value="1:1">1:1</option>
-      </select>
-      <select id="videoDuration">
-        <option value="60">60 ثانية</option>
-        <option value="90">90 ثانية</option>
-        <option value="120">120 ثانية</option>
-      </select>
-    </div>
-    <div class="row">
-      <button id="generateVideoPlanBtn" type="button">توليد فيديو Veo</button>
-      <button id="generateScenarioPlanBtn" type="button">توليد خطة السيناريو</button>
-    </div>
-    <div class="row-3">
-      <button id="copyPlanBtn" class="secondary" type="button">نسخ الخطة</button>
-      <button id="exportPlanTxtBtn" class="secondary" type="button">تصدير TXT</button>
-      <button id="saveVaultBtn" class="secondary" type="button">حفظ في الحافظة</button>
-    </div>
-    <div id="videoStatus" class="status"></div>
-    <pre id="videoResultBox">جاهز.</pre>
-  </main>
+  <div class="app">
+    <!-- الشريط العلوي والتبويبات -->
+    <section class="card">
+      <div class="topbar-head">
+        <div class="brand">
+          <div class="brand-badge">✦</div>
+          <div>
+            <h1>basm AI</h1>
+            <small id="appStatusText">جاهز</small>
+          </div>
+        </div>
+        <div class="controls-row">
+          <select id="modelSelect" aria-label="اختيار النموذج">
+            <option value="gemini-2.5-flash">gemini-2.5-flash</option>
+            <option value="gemini-2.5-pro">gemini-2.5-pro</option>
+          </select>
+          <button id="toggleKeyCardBtn" class="amber" type="button">مفتاح API</button>
+          <button id="installBtn" class="green" type="button">تثبيت</button>
+        </div>
+      </div>
+
+      <div class="tabs-row" role="tablist">
+        <button class="tab-btn active-tab" data-tab="assistant" type="button">المساعد</button>
+        <button class="tab-btn" data-tab="analyzer" type="button">المحلل</button>
+        <button class="tab-btn" data-tab="vision" type="button">الرؤية</button>
+        <button class="tab-btn amber" data-tab="video" type="button">الفيديو</button>
+      </div>
+    </section>
+
+    <!-- إعداد مفتاح Gemini API -->
+    <section id="apiKeyCard" class="card">
+      <div class="section-head">
+        <h2 class="section-title">إعداد مفتاح Gemini API</h2>
+        <span id="keySavedBadge" class="local-tag">غير محفوظ</span>
+      </div>
+      <input id="apiKeyInput" type="password" placeholder="الصق مفتاح Gemini API هنا..." autocomplete="off" />
+      <div class="row-2">
+        <button id="saveKeyBtn" class="amber" type="button">حفظ المفتاح</button>
+        <button id="clearKeyBtn" class="ghost" type="button">مسح المفتاح</button>
+      </div>
+    </section>
+
+    <!-- تبويب المساعد -->
+    <section id="tab-assistant" class="card tab-panel">
+      <div class="section-head">
+        <h2 class="section-title">المساعد</h2>
+        <button id="clearChatBtn" class="ghost" type="button">مسح المحادثة</button>
+      </div>
+      <div id="chatBox" class="box chat-log"></div>
+      <textarea id="chatInput" rows="3" placeholder="اكتب سؤالك هنا..."></textarea>
+      <button id="sendChatBtn" class="blue" type="button">إرسال</button>
+    </section>
+
+    <!-- تبويب المحلل -->
+    <section id="tab-analyzer" class="card tab-panel hidden">
+      <h2 class="section-title">المحلل</h2>
+      <textarea id="analyzerInput" rows="5" placeholder="الصق نصاً أو بيانات لتحليلها وتلخيصها..."></textarea>
+      <button id="runAnalyzerBtn" class="blue" type="button">تحليل النص</button>
+      <div id="analyzerResultBox" class="box">جاهز للتحليل.</div>
+    </section>
+
+    <!-- تبويب الرؤية -->
+    <section id="tab-vision" class="card tab-panel hidden">
+      <h2 class="section-title">الرؤية</h2>
+      <input id="visionFileInput" type="file" accept="image/*" />
+      <textarea id="visionPromptInput" rows="2" placeholder="ماذا تريد أن تفحص في الصورة؟"></textarea>
+      <button id="runVisionBtn" class="blue" type="button">فحص الصورة</button>
+      <div id="visionResultBox" class="box">اختر صورة لبدء الفحص.</div>
+    </section>
+
+    <!-- تبويب الفيديو (محدّث بالكامل) -->
+    <section id="tab-video" class="card tab-panel hidden">
+      <h2 class="section-title">الفيديو</h2>
+      <textarea id="videoPromptInput" rows="4" placeholder="اكتب فكرة الفيديو أو المشهد..."></textarea>
+      <div class="row-2">
+        <select id="videoAspect">
+          <option value="9:16">9:16</option>
+          <option value="16:9">16:9</option>
+          <option value="1:1">1:1</option>
+        </select>
+        <select id="videoDuration">
+          <option value="60">60 ثانية</option>
+          <option value="90">90 ثانية</option>
+          <option value="120">120 ثانية</option>
+        </select>
+      </div>
+      <div class="row-2">
+        <button id="generateVideoPlanBtn" class="amber" type="button">توليد فيديو Veo</button>
+        <button id="generateScenarioPlanBtn" class="blue" type="button" style="background:#6366f1;">توليد خطة السيناريو</button>
+      </div>
+      <div class="row-3">
+        <button id="copyPlanBtn" class="ghost" type="button">نسخ الخطة</button>
+        <button id="exportPlanTxtBtn" class="ghost" type="button">تصدير TXT</button>
+        <button id="saveVaultBtn" class="ghost" type="button">حفظ في الحافظة</button>
+      </div>
+      <div id="videoStatus" class="status"></div>
+      <div id="videoResultBox" class="box">جاهز.</div>
+    </section>
+
+    <!-- حافظة العمليات والروابط -->
+    <section class="card">
+      <div class="section-head">
+        <h2 class="section-title" style="color:var(--text);">حافظة العمليات والروابط (<span id="vaultCount">0</span>)</h2>
+        <label style="display:flex;align-items:center;gap:6px;cursor:pointer;">
+          <input id="autoSaveVault" type="checkbox" checked />
+          <span>حفظ تلقائي للردود</span>
+        </label>
+      </div>
+      <div class="row-2">
+        <button id="exportVaultTxtBtn" class="ghost" type="button">تصدير النتائج TXT</button>
+        <button id="exportVaultJsonBtn" class="ghost" type="button">تصدير JSON</button>
+      </div>
+      <div class="row-3">
+        <button id="exportFilteredBtn" class="green" type="button">تصدير المفلتر</button>
+        <button id="importVaultBtn" class="blue" type="button">استيراد</button>
+        <button id="clearVaultBtn" class="red" type="button">مسح الكل</button>
+      </div>
+      <input id="importVaultFile" type="file" accept=".json,application/json" class="hidden" />
+      <div class="row-2" style="grid-template-columns: 120px 1fr;">
+        <select id="vaultKindSelect">
+          <option value="link">رابط</option>
+          <option value="plan">خطة</option>
+          <option value="note">ملاحظة</option>
+        </select>
+        <input id="vaultManualInput" type="text" placeholder="الصق رابط فيديو أو نتيجة أو ملاحظة..." />
+      </div>
+      <button id="addManualVaultBtn" class="amber" type="button">حفظ</button>
+      <div class="row-4">
+        <button class="filter-btn amber" data-filter="all" type="button">الكل</button>
+        <button class="filter-btn ghost" data-filter="video" type="button">فيديو</button>
+        <button class="filter-btn ghost" data-filter="link" type="button">روابط</button>
+        <button class="filter-btn ghost" data-filter="plan" type="button">نتائج</button>
+      </div>
+      <input id="vaultSearchInput" type="text" placeholder="ابحث في سجل العمليات..." />
+      <div id="vaultList" class="vault-list">
+        <div style="color:var(--muted);text-align:center;padding:8px;">لا توجد عناصر مطابقة في الحافظة.</div>
+      </div>
+    </section>
+  </div>
 
   <script>
+    const KEY_STORAGE = 'BASM_GEMINI_API_KEY';
+    const VAULT_STORAGE = 'BASM_VAULT_ITEMS_V1';
+    const VIDEO_VAULT_STORAGE = 'BASM_VIDEO_VAULT';
+
+    let vaultFilter = 'all';
+    let deferredInstallPrompt = null;
+
+    function getApiKey() {
+      return (localStorage.getItem(KEY_STORAGE) || '').trim();
+    }
+
+    function syncKeyUI() {
+      const key = getApiKey();
+      const input = document.getElementById('apiKeyInput');
+      const badge = document.getElementById('keySavedBadge');
+      const status = document.getElementById('appStatusText');
+      if (input) input.value = key ? '••••••••••••••••••••••••' : '';
+      if (badge) {
+        badge.textContent = key ? 'محفوظ محلياً' : 'غير محفوظ';
+        badge.style.color = key ? '#4ade80' : '#f87171';
+      }
+      if (status) status.textContent = key ? 'تم حفظ مفتاح API' : 'جاهز';
+    }
+
+    function loadVault() {
+      try {
+        const raw = JSON.parse(localStorage.getItem(VAULT_STORAGE) || '[]');
+        return Array.isArray(raw) ? raw : [];
+      } catch (_) {
+        return [];
+      }
+    }
+
+    function saveVault(items) {
+      localStorage.setItem(VAULT_STORAGE, JSON.stringify(items.slice(0, 100)));
+    }
+
+    function getFilteredVault() {
+      const q = (document.getElementById('vaultSearchInput')?.value || '').trim().toLowerCase();
+      return loadVault().filter((item) => {
+        const matchesFilter =
+          vaultFilter === 'all' ||
+          item.type === vaultFilter ||
+          (vaultFilter === 'link' && Boolean(item.url));
+        const hay = `${item.title || ''} ${item.content || ''} ${item.url || ''}`.toLowerCase();
+        return matchesFilter && (!q || hay.includes(q));
+      });
+    }
+
+    function renderVault() {
+      const all = loadVault();
+      const filtered = getFilteredVault();
+      const countEl = document.getElementById('vaultCount');
+      const listEl = document.getElementById('vaultList');
+      if (countEl) countEl.textContent = String(all.length);
+      if (!listEl) return;
+
+      if (!filtered.length) {
+        listEl.innerHTML = '<div style="color:var(--muted);text-align:center;padding:8px;">لا توجد عناصر مطابقة في الحافظة.</div>';
+        return;
+      }
+
+      listEl.innerHTML = filtered
+        .map((item) => `
+          <div class="vault-item">
+            <div class="vault-meta">
+              <strong>${escapeHtml(item.title || 'عنصر')}</strong>
+              <span>${escapeHtml(item.type || 'note')}</span>
+            </div>
+            <div style="white-space:pre-wrap;font-size:0.92rem;">${escapeHtml((item.content || '').slice(0, 320))}</div>
+            ${item.url ? `<div style="font-size:0.85rem;color:var(--cyan);word-break:break-all;">${escapeHtml(item.url)}</div>` : ''}
+          </div>
+        `)
+        .join('');
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, (m) => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[m]));
+    }
+
+    window.addToVault = function addToVault(item) {
+      const items = loadVault();
+      const entry = {
+        id: Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+        type: item.type || 'note',
+        title: item.title || 'عملية',
+        content: item.content || '',
+        url: item.url || '',
+        savedAt: new Date().toISOString()
+      };
+      items.unshift(entry);
+      saveVault(items);
+      try {
+        const videoVault = JSON.parse(localStorage.getItem(VIDEO_VAULT_STORAGE) || '[]');
+        videoVault.unshift(entry);
+        localStorage.setItem(VIDEO_VAULT_STORAGE, JSON.stringify(videoVault.slice(0, 50)));
+      } catch (_) {}
+      renderVault();
+    };
+
+    function downloadText(filename, content, mime = 'text/plain;charset=utf-8') {
+      const blob = new Blob([content], { type: mime });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    async function callGemini(parts) {
+      const apiKey = getApiKey();
+      if (!apiKey) throw new Error('أدخل مفتاح Gemini API واحفظه أولاً.');
+      const model = document.getElementById('modelSelect')?.value || 'gemini-2.5-flash';
+      const res = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ contents: [{ parts }] })
+        }
+      );
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error?.message || 'فشل طلب Gemini API.');
+      const text = (data.candidates?.[0]?.content?.parts || []).map((p) => p.text || '').join('\n').trim();
+      return text || 'لم يرجع النموذج نصاً.';
+    }
+
+    // التبويبات والمفاتيح
+    document.querySelectorAll('.tab-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const target = btn.dataset.tab;
+        document.querySelectorAll('.tab-btn').forEach((b) => {
+          b.classList.toggle('active-tab', b === btn);
+          if (b.dataset.tab === 'video') b.classList.toggle('amber', b === btn);
+        });
+        document.querySelectorAll('.tab-panel').forEach((panel) => {
+          panel.classList.toggle('hidden', panel.id !== `tab-${target}`);
+        });
+      });
+    });
+
+    document.getElementById('toggleKeyCardBtn')?.addEventListener('click', () => {
+      document.getElementById('apiKeyCard')?.classList.toggle('hidden');
+      const input = document.getElementById('apiKeyInput');
+      if (input && input.value.startsWith('••')) input.value = '';
+    });
+
+    document.getElementById('saveKeyBtn')?.addEventListener('click', () => {
+      const val = (document.getElementById('apiKeyInput')?.value || '').trim();
+      if (!val || val.startsWith('••')) return;
+      localStorage.setItem(KEY_STORAGE, val);
+      syncKeyUI();
+    });
+
+    document.getElementById('clearKeyBtn')?.addEventListener('click', () => {
+      localStorage.removeItem(KEY_STORAGE);
+      syncKeyUI();
+    });
+
+    // المساعد
+    document.getElementById('sendChatBtn')?.addEventListener('click', async () => {
+      const input = document.getElementById('chatInput');
+      const box = document.getElementById('chatBox');
+      const q = (input?.value || '').trim();
+      if (!q || !box) return;
+      box.insertAdjacentHTML('beforeend', `<div class="msg user">${escapeHtml(q)}</div>`);
+      input.value = '';
+      try {
+        const reply = await callGemini([{ text: q }]);
+        box.insertAdjacentHTML('beforeend', `<div class="msg assistant">${escapeHtml(reply)}</div>`);
+        if (document.getElementById('autoSaveVault')?.checked) {
+          addToVault({ type: 'plan', title: `محادثة: ${q.slice(0, 30)}`, content: reply, url: '' });
+        }
+      } catch (err) {
+        box.insertAdjacentHTML('beforeend', `<div class="msg assistant">خطأ: ${escapeHtml(err.message)}</div>`);
+      }
+    });
+
+    document.getElementById('clearChatBtn')?.addEventListener('click', () => {
+      const box = document.getElementById('chatBox');
+      if (box) box.innerHTML = '';
+    });
+
+    // المحلل
+    document.getElementById('runAnalyzerBtn')?.addEventListener('click', async () => {
+      const text = (document.getElementById('analyzerInput')?.value || '').trim();
+      const box = document.getElementById('analyzerResultBox');
+      if (!text || !box) return;
+      box.textContent = 'جاري التحليل...';
+      try {
+        const reply = await callGemini([{ text: `حلل ولخّص النص التالي بدقة:\n\n${text}` }]);
+        box.textContent = reply;
+        if (document.getElementById('autoSaveVault')?.checked) {
+          addToVault({ type: 'plan', title: 'تحليل نص', content: reply, url: '' });
+        }
+      } catch (err) {
+        box.textContent = `خطأ: ${err.message}`;
+      }
+    });
+
+    // الرؤية
+    document.getElementById('runVisionBtn')?.addEventListener('click', async () => {
+      const file = document.getElementById('visionFileInput')?.files?.[0];
+      const prompt = (document.getElementById('visionPromptInput')?.value || 'صف هذه الصورة بدقة.').trim();
+      const box = document.getElementById('visionResultBox');
+      if (!file || !box) {
+        if (box) box.textContent = 'اختر صورة أولاً.';
+        return;
+      }
+      box.textContent = 'جاري فحص الصورة...';
+      try {
+        const base64 = await new Promise((resolve, reject) => {
+          const r = new FileReader();
+          r.onload = () => resolve(String(r.result).split(',')[1] || '');
+          r.onerror = reject;
+          r.readAsDataURL(file);
+        });
+        const reply = await callGemini([
+          { inlineData: { mimeType: file.type || 'image/jpeg', data: base64 } },
+          { text: prompt }
+        ]);
+        box.textContent = reply;
+      } catch (err) {
+        box.textContent = `خطأ: ${err.message}`;
+      }
+    });
+
+    // الحافظة
+    document.getElementById('addManualVaultBtn')?.addEventListener('click', () => {
+      const input = document.getElementById('vaultManualInput');
+      const kind = document.getElementById('vaultKindSelect')?.value || 'link';
+      const val = (input?.value || '').trim();
+      if (!val) return;
+      addToVault({
+        type: kind === 'link' ? 'link' : 'plan',
+        title: kind === 'link' ? 'رابط محفوظ' : 'ملاحظة',
+        content: val,
+        url: kind === 'link' ? val : ''
+      });
+      input.value = '';
+    });
+
+    document.querySelectorAll('.filter-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        vaultFilter = btn.dataset.filter || 'all';
+        document.querySelectorAll('.filter-btn').forEach((b) => {
+          const active = b === btn;
+          b.classList.toggle('amber', active);
+          b.classList.toggle('ghost', !active);
+        });
+        renderVault();
+      });
+    });
+
+    document.getElementById('vaultSearchInput')?.addEventListener('input', renderVault);
+
+    document.getElementById('exportVaultTxtBtn')?.addEventListener('click', () => {
+      const txt = loadVault().map((i) => `[${i.type}] ${i.title}\n${i.content}\n${i.url || ''}\n---`).join('\n');
+      downloadText(`basm-vault-${Date.now()}.txt`, txt || 'الحافظة فارغة.');
+    });
+
+    document.getElementById('exportVaultJsonBtn')?.addEventListener('click', () => {
+      downloadText(`basm-vault-${Date.now()}.json`, JSON.stringify(loadVault(), null, 2), 'application/json');
+    });
+
+    document.getElementById('exportFilteredBtn')?.addEventListener('click', () => {
+      const txt = getFilteredVault().map((i) => `[${i.type}] ${i.title}\n${i.content}\n${i.url || ''}\n---`).join('\n');
+      downloadText(`basm-vault-filtered-${Date.now()}.txt`, txt || 'لا توجد عناصر مفلترة.');
+    });
+
+    document.getElementById('importVaultBtn')?.addEventListener('click', () => {
+      document.getElementById('importVaultFile')?.click();
+    });
+
+    document.getElementById('importVaultFile')?.addEventListener('change', async (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      try {
+        const imported = JSON.parse(await file.text());
+        if (Array.isArray(imported)) {
+          saveVault([...imported, ...loadVault()]);
+          renderVault();
+        }
+      } catch (_) {}
+    });
+
+    document.getElementById('clearVaultBtn')?.addEventListener('click', () => {
+      localStorage.removeItem(VAULT_STORAGE);
+      renderVault();
+    });
+
+    // PWA التثبيت
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredInstallPrompt = e;
+    });
+
+    document.getElementById('installBtn')?.addEventListener('click', async () => {
+      if (!deferredInstallPrompt) return;
+      deferredInstallPrompt.prompt();
+      await deferredInstallPrompt.userChoice;
+      deferredInstallPrompt = null;
+    });
+
+    // تحديثات الفيديو المدمجة
     (function attachVeoToVideoTab() {
       const btn = document.getElementById('generateVideoPlanBtn');
       const planBtn = document.getElementById('generateScenarioPlanBtn');
@@ -70,7 +574,6 @@
         'لقطة كتف خلفية لزيادة العمق',
         'لقطة ختامية تتلاشى بهدوء'
       ];
-
       const motions = [
         'حركة مستمرة دون توقف مفاجئ',
         'تسارع طفيف ثم استقرار',
@@ -86,19 +589,15 @@
         const totalSec = Math.max(8, Number(targetSeconds || 60));
         const count = Math.max(1, Math.ceil(totalSec / clipSeconds));
         const blocks = [];
-
         for (let i = 1; i <= count; i++) {
           const startSec = (i - 1) * clipSeconds;
           const endSec = Math.min(totalSec, i * clipSeconds);
           const angle = cameraAngles[(i - 1) % cameraAngles.length];
           const motion = motions[(i - 1) % motions.length];
           const sound =
-            i === 1
-              ? 'بداية صوتية تدريجية ومحيطية واضحة'
-              : i === count
-                ? 'خفوت تدريجي للصوت مع الحفاظ على الطابع'
-                : 'استمرارية الصوت المحيطي بنفس المستوى دون قفزات';
-
+            i === 1 ? 'بداية صوتية تدريجية ومحيطية واضحة'
+              : i === count ? 'خفوت تدريجي للصوت مع الحفاظ على الطابع'
+              : 'استمرارية الصوت المحيطي بنفس المستوى دون قفزات';
           blocks.push(
             [
               `مشهد ${i}/${count} (${startSec}s–${endSec}s | ${aspectRatio}): ${prompt}`,
@@ -109,7 +608,6 @@
             ].join('\n')
           );
         }
-
         return (
           `خطة مشاهد متسلسلة (${count} مقاطع | المدة المستهدفة ${totalSec}s | الأبعاد ${aspectRatio})\n` +
           `==================================================\n\n` +
@@ -117,102 +615,53 @@
         );
       }
 
-      function persistToVault(item) {
-        if (typeof addToVault === 'function') {
-          addToVault(item);
-        }
-        try {
-          const current = JSON.parse(localStorage.getItem('BASM_VIDEO_VAULT') || '[]');
-          current.unshift({ ...item, savedAt: new Date().toISOString() });
-          localStorage.setItem('BASM_VIDEO_VAULT', JSON.stringify(current.slice(0, 50)));
-        } catch (_) {}
-      }
-
       if (planBtn && boxEl) {
         planBtn.addEventListener('click', () => {
           const prompt = (promptEl.value || '').trim();
-          if (!prompt) {
-            setStatus('اكتب فكرة الفيديو أولاً.');
-            return;
-          }
+          if (!prompt) { setStatus('اكتب فكرة الفيديو أولاً.'); return; }
           const planText = buildDetailedPlan(prompt, aspectEl?.value || '9:16', durationEl?.value || 60, 8);
           boxEl.textContent = planText;
-          persistToVault({
-            type: 'plan',
-            title: `سيناريو: ${prompt.slice(0, 35)}`,
-            content: planText,
-            url: ''
-          });
+          addToVault({ type: 'plan', title: `سيناريو: ${prompt.slice(0, 35)}`, content: planText, url: '' });
           setStatus('تم توليد خطة السيناريو وحفظها.');
         });
       }
 
-      if (copyBtn && boxEl) {
-        copyBtn.addEventListener('click', async () => {
-          const text = (boxEl.textContent || '').trim();
-          if (!text || text === 'جاهز.') {
-            setStatus('لا توجد خطة لنسخها.');
-            return;
-          }
-          try {
-            await navigator.clipboard.writeText(text);
-            setStatus('تم نسخ الخطة إلى الحافظة.');
-          } catch (_) {
-            const ta = document.createElement('textarea');
-            ta.value = text;
-            document.body.appendChild(ta);
-            ta.select();
-            document.execCommand('copy');
-            document.body.removeChild(ta);
-            setStatus('تم نسخ الخطة.');
-          }
-        });
-      }
+      copyBtn?.addEventListener('click', async () => {
+        const text = (boxEl?.textContent || '').trim();
+        if (!text || text === 'جاهز.') { setStatus('لا توجد خطة لنسخها.'); return; }
+        try {
+          await navigator.clipboard.writeText(text);
+          setStatus('تم نسخ الخطة إلى الحافظة.');
+        } catch (_) {
+          const ta = document.createElement('textarea');
+          ta.value = text;
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand('copy');
+          document.body.removeChild(ta);
+          setStatus('تم نسخ الخطة.');
+        }
+      });
 
-      if (exportBtn && boxEl) {
-        exportBtn.addEventListener('click', () => {
-          const text = (boxEl.textContent || '').trim();
-          if (!text || text === 'جاهز.') {
-            setStatus('لا توجد خطة لتصديرها.');
-            return;
-          }
-          const blob = new Blob([text], { type: 'text/plain;charset=utf-8' });
-          const url = URL.createObjectURL(blob);
-          const a = document.createElement('a');
-          a.href = url;
-          a.download = `basm-ai-plan-${Date.now()}.txt`;
-          a.click();
-          URL.revokeObjectURL(url);
-          setStatus('تم تصدير ملف TXT.');
-        });
-      }
+      exportBtn?.addEventListener('click', () => {
+        const text = (boxEl?.textContent || '').trim();
+        if (!text || text === 'جاهز.') { setStatus('لا توجد خطة لتصديرها.'); return; }
+        downloadText(`basm-ai-plan-${Date.now()}.txt`, text);
+        setStatus('تم تصدير ملف TXT.');
+      });
 
-      if (saveBtn && boxEl) {
-        saveBtn.addEventListener('click', () => {
-          const text = (boxEl.textContent || '').trim();
-          const prompt = (promptEl.value || 'خطة فيديو').trim();
-          if (!text || text === 'جاهز.') {
-            setStatus('لا يوجد محتوى لحفظه.');
-            return;
-          }
-          persistToVault({
-            type: 'plan',
-            title: `حفظ يدوي: ${prompt.slice(0, 35)}`,
-            content: text,
-            url: ''
-          });
-          setStatus('تم الحفظ في الحافظة المحلية.');
-        });
-      }
+      saveBtn?.addEventListener('click', () => {
+        const text = (boxEl?.textContent || '').trim();
+        const prompt = (promptEl.value || 'خطة فيديو').trim();
+        if (!text || text === 'جاهز.') { setStatus('لا يوجد محتوى لحفظه.'); return; }
+        addToVault({ type: 'plan', title: `حفظ يدوي: ${prompt.slice(0, 35)}`, content: text, url: '' });
+        setStatus('تم الحفظ في الحافظة.');
+      });
 
       btn.addEventListener('click', async () => {
         const prompt = (promptEl.value || '').trim();
-        if (!prompt) {
-          setStatus('اكتب فكرة الفيديو أولاً.');
-          return;
-        }
-
-        const apiKey = (localStorage.getItem('BASM_GEMINI_API_KEY') || '').trim();
+        if (!prompt) { setStatus('اكتب فكرة الفيديو أولاً.'); return; }
+        const apiKey = getApiKey();
         const aspectRatio = aspectEl?.value || '9:16';
         const targetSeconds = durationEl?.value || 60;
         const originalText = btn.textContent;
@@ -229,16 +678,12 @@
         setStatus('جاري التحقق من نماذج Veo المتاحة...');
 
         try {
-          const modelsRes = await fetch(
-            `https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(apiKey)}`
-          );
+          const modelsRes = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(apiKey)}`);
           const modelsData = await modelsRes.json();
           if (!modelsRes.ok) throw new Error(modelsData.error?.message || 'فشل جلب قائمة النماذج.');
 
           const veoModels = (modelsData.models || []).filter(
-            (m) =>
-              (m.name || '').toLowerCase().includes('veo') &&
-              (m.supportedGenerationMethods || []).includes('predictLongRunning')
+            (m) => (m.name || '').toLowerCase().includes('veo') && (m.supportedGenerationMethods || []).includes('predictLongRunning')
           );
 
           if (veoModels.length === 0) {
@@ -246,12 +691,7 @@
               `لا يوجد نموذج Veo يدعم predictLongRunning على هذا المفتاح حالياً.\n\n` +
               buildDetailedPlan(prompt, aspectRatio, targetSeconds, 8);
             if (boxEl) boxEl.textContent = planText;
-            persistToVault({
-              type: 'plan',
-              title: `خطة فيديو: ${prompt.slice(0, 35)}`,
-              content: planText,
-              url: ''
-            });
+            addToVault({ type: 'plan', title: `خطة فيديو: ${prompt.slice(0, 35)}`, content: planText, url: '' });
             setStatus('تم التحويل التلقائي إلى خطة مشاهد مفصلة.');
             return;
           }
@@ -260,22 +700,21 @@
           btn.textContent = 'جاري التوليد...';
           setStatus(`النموذج: ${selectedModel} — جاري بدء التوليد...`);
 
-          const startUrl = `https://generativelanguage.googleapis.com/v1beta/${selectedModel}:predictLongRunning?key=${encodeURIComponent(apiKey)}`;
-          const startRes = await fetch(startUrl, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ instances: [{ prompt }], parameters: { aspectRatio } })
-          });
-
+          const startRes = await fetch(
+            `https://generativelanguage.googleapis.com/v1beta/${selectedModel}:predictLongRunning?key=${encodeURIComponent(apiKey)}`,
+            {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ instances: [{ prompt }], parameters: { aspectRatio } })
+            }
+          );
           const startData = await startRes.json();
           if (!startRes.ok || !startData.name) throw new Error(startData.error?.message || 'تعذر بدء توليد الفيديو.');
 
           let videoUri = null;
           for (let i = 0; i < 36; i++) {
             await new Promise((r) => setTimeout(r, 5000));
-            const pollRes = await fetch(
-              `https://generativelanguage.googleapis.com/v1beta/${startData.name}?key=${encodeURIComponent(apiKey)}`
-            );
+            const pollRes = await fetch(`https://generativelanguage.googleapis.com/v1beta/${startData.name}?key=${encodeURIComponent(apiKey)}`);
             const pollData = await pollRes.json();
             if (pollData.error) throw new Error(pollData.error.message || 'فشل أثناء المعالجة.');
             if (pollData.done) {
@@ -284,7 +723,6 @@
               break;
             }
           }
-
           if (!videoUri) throw new Error('انتهت مهلة الانتظار قبل اكتمال الفيديو.');
 
           const sep = videoUri.includes('?') ? '&' : '?';
@@ -293,12 +731,7 @@
 
           const blobUrl = URL.createObjectURL(await mediaRes.blob());
           if (boxEl) boxEl.textContent = `تم التوليد (${selectedModel}):\n${blobUrl}`;
-          persistToVault({
-            type: 'video',
-            title: `فيديو: ${prompt.slice(0, 35)}`,
-            content: prompt,
-            url: blobUrl
-          });
+          addToVault({ type: 'video', title: `فيديو: ${prompt.slice(0, 35)}`, content: prompt, url: blobUrl });
           setStatus('اكتمل توليد الفيديو وحُفظ في الحافظة.');
         } catch (err) {
           if (boxEl) boxEl.textContent = `خطأ: ${err.message}`;
@@ -309,6 +742,12 @@
         }
       });
     })();
+
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
+    }
+    syncKeyUI();
+    renderVault();
   </script>
 </body>
 </html>
