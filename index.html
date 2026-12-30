@@ -1,134 +1,157 @@
-(function attachVeoToVideoTab() {
-  const btn = document.getElementById('generateVideoPlanBtn');
-  const planBtn = document.getElementById('generateScenarioPlanBtn');
-  const promptEl = document.getElementById('videoPromptInput');
-  const aspectEl = document.getElementById('videoAspect');
-  const durationEl = document.getElementById('videoDuration');
-  const boxEl = document.getElementById('videoResultBox');
-  if (!btn || !promptEl) return;
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>basm AI</title>
+  <style>
+    body { font-family: system-ui, sans-serif; background: #0f172a; color: #f8fafc; margin: 0; padding: 16px; }
+    .panel { max-width: 720px; margin: auto; display: grid; gap: 12px; }
+    textarea, select, button, pre { width: 100%; box-sizing: border-box; border-radius: 8px; padding: 10px; }
+    textarea, select { background: #1e293b; color: #f8fafc; border: 1px solid #334155; }
+    button { background: #f59e0b; color: #0f172a; font-weight: 700; border: 0; cursor: pointer; }
+    .row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    pre { background: #020617; border: 1px solid #1e293b; white-space: pre-wrap; min-height: 120px; }
+  </style>
+</head>
+<body>
+  <main class="panel">
+    <h1>basm AI — الفيديو</h1>
+    <textarea id="videoPromptInput" rows="4" placeholder="اكتب فكرة الفيديو أو المشهد..."></textarea>
+    <div class="row">
+      <select id="videoAspect">
+        <option value="9:16">9:16</option>
+        <option value="16:9">16:9</option>
+        <option value="1:1">1:1</option>
+      </select>
+      <select id="videoDuration">
+        <option value="60">60 ثانية</option>
+        <option value="90">90 ثانية</option>
+        <option value="120">120 ثانية</option>
+      </select>
+    </div>
+    <div class="row">
+      <button id="generateVideoPlanBtn" type="button">توليد فيديو Veo</button>
+      <button id="generateScenarioPlanBtn" type="button">توليد خطة السيناريو</button>
+    </div>
+    <pre id="videoResultBox">جاهز.</pre>
+  </main>
 
-  function buildSegments(prompt, aspectRatio, targetSeconds, clipSeconds = 8) {
-    const totalSec = Math.max(8, Number(targetSeconds || 60));
-    const count = Math.max(1, Math.ceil(totalSec / clipSeconds));
-    const list = [];
-    for (let i = 1; i <= count; i++) {
-      list.push(
-        `مشهد ${i}/${count} (${aspectRatio}): ${prompt} — استمرارية نفس الإضاءة والعدسة والطقس.`
-      );
-    }
-    return list;
-  }
+  <script>
+    (function attachVeoToVideoTab() {
+      const btn = document.getElementById('generateVideoPlanBtn');
+      const planBtn = document.getElementById('generateScenarioPlanBtn');
+      const promptEl = document.getElementById('videoPromptInput');
+      const aspectEl = document.getElementById('videoAspect');
+      const durationEl = document.getElementById('videoDuration');
+      const boxEl = document.getElementById('videoResultBox');
+      if (!btn || !promptEl) return;
 
-  btn.addEventListener('click', async () => {
-    const prompt = (promptEl.value || '').trim();
-    if (!prompt) return;
-
-    const apiKey = (localStorage.getItem('BASM_GEMINI_API_KEY') || '').trim();
-    const aspectRatio = aspectEl?.value || '9:16';
-    const targetSeconds = durationEl?.value || 60;
-    const originalText = btn.textContent;
-
-    if (!apiKey) {
-      if (boxEl) boxEl.textContent = 'أدخل مفتاح API أولاً من زر "مفتاح API".';
-      return;
-    }
-
-    btn.disabled = true;
-    btn.textContent = 'جاري فحص النماذج...';
-    if (boxEl) boxEl.textContent = 'جاري التحقق من نماذج Veo المتاحة...';
-
-    try {
-      const modelsRes = await fetch(
-        `https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(apiKey)}`
-      );
-      const modelsData = await modelsRes.json();
-
-      if (!modelsRes.ok) {
-        throw new Error(modelsData.error?.message || 'فشل جلب قائمة النماذج.');
-      }
-
-      const veoModels = (modelsData.models || []).filter(
-        (m) =>
-          (m.name || '').toLowerCase().includes('veo') &&
-          (m.supportedGenerationMethods || []).includes('predictLongRunning')
-      );
-
-      if (veoModels.length === 0) {
-        const segments = buildSegments(prompt, aspectRatio, targetSeconds, 8);
-        const planText =
-          `لا يوجد نموذج Veo يدعم predictLongRunning على هذا المفتاح حالياً.\n` +
-          `تم تجهيز خطة متسلسلة (${segments.length} مقاطع لتجاوز دقيقة):\n\n` +
-          segments.join('\n');
-
-        if (boxEl) boxEl.textContent = planText;
-
-        if (typeof addToVault === 'function') {
-          addToVault({
-            type: 'plan',
-            title: `خطة فيديو: ${prompt.slice(0, 35)}`,
-            content: planText,
-            url: ''
-          });
+      function buildSegments(prompt, aspectRatio, targetSeconds, clipSeconds = 8) {
+        const totalSec = Math.max(8, Number(targetSeconds || 60));
+        const count = Math.max(1, Math.ceil(totalSec / clipSeconds));
+        const list = [];
+        for (let i = 1; i <= count; i++) {
+          list.push(`مشهد ${i}/${count} (${aspectRatio}): ${prompt} — استمرارية نفس الإضاءة والعدسة والطقس.`);
         }
-        return;
+        return list;
       }
 
-      const selectedModel = veoModels[0].name;
-      btn.textContent = 'جاري التوليد...';
-      if (boxEl) boxEl.textContent = `النموذج: ${selectedModel}\nجاري بدء التوليد...`;
-
-      const startUrl = `https://generativelanguage.googleapis.com/v1beta/${selectedModel}:predictLongRunning?key=${encodeURIComponent(apiKey)}`;
-      const startRes = await fetch(startUrl, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          instances: [{ prompt }],
-          parameters: { aspectRatio }
-        })
-      });
-
-      const startData = await startRes.json();
-      if (!startRes.ok || !startData.name) {
-        throw new Error(startData.error?.message || 'تعذر بدء توليد الفيديو.');
-      }
-
-      let videoUri = null;
-      for (let i = 0; i < 36; i++) {
-        await new Promise((r) => setTimeout(r, 5000));
-        const pollRes = await fetch(
-          `https://generativelanguage.googleapis.com/v1beta/${startData.name}?key=${encodeURIComponent(apiKey)}`
-        );
-        const pollData = await pollRes.json();
-        if (pollData.error) throw new Error(pollData.error.message || 'فشل أثناء المعالجة.');
-        if (pollData.done) {
-          const samples = pollData.response?.generateVideoResponse?.generatedSamples || [];
-          videoUri = samples[0]?.video?.uri || null;
-          break;
-        }
-      }
-
-      if (!videoUri) throw new Error('انتهت مهلة الانتظار قبل اكتمال الفيديو.');
-
-      const sep = videoUri.includes('?') ? '&' : '?';
-      const mediaRes = await fetch(`${videoUri}${sep}key=${encodeURIComponent(apiKey)}`);
-      if (!mediaRes.ok) throw new Error('تعذر تحميل ملف الفيديو النهائي.');
-
-      const blobUrl = URL.createObjectURL(await mediaRes.blob());
-      if (boxEl) boxEl.textContent = `تم التوليد (${selectedModel}):\n${blobUrl}`;
-
-      if (typeof addToVault === 'function') {
-        addToVault({
-          type: 'video',
-          title: `فيديو: ${prompt.slice(0, 35)}`,
-          content: prompt,
-          url: blobUrl
+      if (planBtn && boxEl) {
+        planBtn.addEventListener('click', () => {
+          const prompt = (promptEl.value || '').trim();
+          if (!prompt) return;
+          const segments = buildSegments(prompt, aspectEl?.value || '9:16', durationEl?.value || 60, 8);
+          boxEl.textContent = segments.join('\n');
         });
       }
-    } catch (err) {
-      if (boxEl) boxEl.textContent = `خطأ: ${err.message}`;
-    } finally {
-      btn.disabled = false;
-      btn.textContent = originalText;
-    }
-  });
-})();
+
+      btn.addEventListener('click', async () => {
+        const prompt = (promptEl.value || '').trim();
+        if (!prompt) return;
+
+        const apiKey = (localStorage.getItem('BASM_GEMINI_API_KEY') || '').trim();
+        const aspectRatio = aspectEl?.value || '9:16';
+        const targetSeconds = durationEl?.value || 60;
+        const originalText = btn.textContent;
+
+        if (!apiKey) {
+          if (boxEl) boxEl.textContent = 'أدخل مفتاح API أولاً في BASM_GEMINI_API_KEY.';
+          return;
+        }
+
+        btn.disabled = true;
+        btn.textContent = 'جاري فحص النماذج...';
+        if (boxEl) boxEl.textContent = 'جاري التحقق من نماذج Veo المتاحة...';
+
+        try {
+          const modelsRes = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(apiKey)}`);
+          const modelsData = await modelsRes.json();
+          if (!modelsRes.ok) throw new Error(modelsData.error?.message || 'فشل جلب قائمة النماذج.');
+
+          const veoModels = (modelsData.models || []).filter(
+            (m) => (m.name || '').toLowerCase().includes('veo') && (m.supportedGenerationMethods || []).includes('predictLongRunning')
+          );
+
+          if (veoModels.length === 0) {
+            const segments = buildSegments(prompt, aspectRatio, targetSeconds, 8);
+            const planText =
+              `لا يوجد نموذج Veo يدعم predictLongRunning على هذا المفتاح حالياً.\n` +
+              `تم تجهيز خطة متسلسلة (${segments.length} مقاطع لتجاوز دقيقة):\n\n` +
+              segments.join('\n');
+            if (boxEl) boxEl.textContent = planText;
+            if (typeof addToVault === 'function') {
+              addToVault({ type: 'plan', title: `خطة فيديو: ${prompt.slice(0, 35)}`, content: planText, url: '' });
+            }
+            return;
+          }
+
+          const selectedModel = veoModels[0].name;
+          btn.textContent = 'جاري التوليد...';
+          if (boxEl) boxEl.textContent = `النموذج: ${selectedModel}\nجاري بدء التوليد...`;
+
+          const startUrl = `https://generativelanguage.googleapis.com/v1beta/${selectedModel}:predictLongRunning?key=${encodeURIComponent(apiKey)}`;
+          const startRes = await fetch(startUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ instances: [{ prompt }], parameters: { aspectRatio } })
+          });
+
+          const startData = await startRes.json();
+          if (!startRes.ok || !startData.name) throw new Error(startData.error?.message || 'تعذر بدء توليد الفيديو.');
+
+          let videoUri = null;
+          for (let i = 0; i < 36; i++) {
+            await new Promise((r) => setTimeout(r, 5000));
+            const pollRes = await fetch(`https://generativelanguage.googleapis.com/v1beta/${startData.name}?key=${encodeURIComponent(apiKey)}`);
+            const pollData = await pollRes.json();
+            if (pollData.error) throw new Error(pollData.error.message || 'فشل أثناء المعالجة.');
+            if (pollData.done) {
+              const samples = pollData.response?.generateVideoResponse?.generatedSamples || [];
+              videoUri = samples[0]?.video?.uri || null;
+              break;
+            }
+          }
+
+          if (!videoUri) throw new Error('انتهت مهلة الانتظار قبل اكتمال الفيديو.');
+
+          const sep = videoUri.includes('?') ? '&' : '?';
+          const mediaRes = await fetch(`${videoUri}${sep}key=${encodeURIComponent(apiKey)}`);
+          if (!mediaRes.ok) throw new Error('تعذر تحميل ملف الفيديو النهائي.');
+
+          const blobUrl = URL.createObjectURL(await mediaRes.blob());
+          if (boxEl) boxEl.textContent = `تم التوليد (${selectedModel}):\n${blobUrl}`;
+          if (typeof addToVault === 'function') {
+            addToVault({ type: 'video', title: `فيديو: ${prompt.slice(0, 35)}`, content: prompt, url: blobUrl });
+          }
+        } catch (err) {
+          if (boxEl) boxEl.textContent = `خطأ: ${err.message}`;
+        } finally {
+          btn.disabled = false;
+          btn.textContent = originalText;
+        }
+      });
+    })();
+  </script>
+</body>
+</html>
